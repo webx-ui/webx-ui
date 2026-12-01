@@ -228,7 +228,7 @@ final class SanitizeTest extends TestCase
             $this->assertStringContainsString('over 500 elements once every <use> is drawn', $refused->getMessage());
         }
 
-        $this->assertNotNull(SvgSymbol::sanitize($svg, 'bomb', limits: new SvgLimits(elements: 5000)));
+        $this->assertStringContainsString('<use href="#bomb--g2"/>', SvgSymbol::sanitize($svg, 'bomb', limits: new SvgLimits(elements: 5000))->content);
 
         // A use of its own ancestor draws nothing; it loses its href and the count ends.
         $loop = SvgSymbol::sanitize('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g id="a"><path d="M0 0"/><g id="b"><use href="#a"/></g></g><use href="#b"/></svg>', 'loop');
