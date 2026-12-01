@@ -9,6 +9,8 @@
  * literal colour into `currentColor`; the white list itself is PHP's, and its tests are there.
  */
 
+import type { HistoryPage } from '../../../../packages/module-admin/src/history'
+
 export interface SiteIcon {
   id: number
   name: string
@@ -303,4 +305,28 @@ export function deleteIcon(icon: SiteIcon, force: boolean): Place[] | null {
   icons.splice(icons.indexOf(icon), 1)
 
   return null
+}
+
+/** The journal of an icon (`icons.icon`): one save of `pool`, the licence written in. */
+export function iconHistory(type: string, id: number): HistoryPage | null {
+  if (type !== 'icons.icon') return null
+
+  const entries: HistoryPage['data'] =
+    id !== 2
+      ? []
+      : [
+          {
+            id: 9101,
+            event: 'updated',
+            source: 'panel',
+            subject: { type, id },
+            admin: { id: 1, name: 'Анна Ковальчук', avatar: 'reviews/anna-petrova.svg' },
+            grant_id: null,
+            changes: [{ field: 'license', label: 'Licence', from: null, to: 'Apache-2.0' }],
+            run: null,
+            created_at: '2026-11-29T10:00:00+00:00',
+          },
+        ]
+
+  return { data: entries, current_page: 1, last_page: 1, total: entries.length }
 }

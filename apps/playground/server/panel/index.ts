@@ -297,7 +297,7 @@ import {
   snippetHistory,
   writeSnippet,
 } from './snippets'
-import { clean, deleteIcon, findIcon, iconDetail, listIcons, writeIcon } from './icons'
+import { clean, deleteIcon, findIcon, iconDetail, iconHistory, listIcons, writeIcon } from './icons'
 import { handleSeoLinkFiles, registerSeoLinks } from './seo-links'
 import { registerManticore } from './catalog-manticore'
 import { brandHistory, registerDictionaries } from './catalog-dictionaries'
@@ -2805,6 +2805,7 @@ on('GET', '/history/([\\w.-]+)/(\\d+)', ({ params, query }) => {
     landingHistory(params[0]!) ??
     collectionHistory(params[0]!) ??
     snippetHistory(params[0]!, Number(params[1])) ??
+    iconHistory(params[0]!, Number(params[1])) ??
     notificationsHistory(params[0]!, Number(params[1]))
 
   if (found === null) throw new HttpFailure(404, 'That kind of record keeps no history.')
