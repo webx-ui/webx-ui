@@ -33,8 +33,12 @@ final readonly class RecordIcons implements IconUsageSource
         $wanted = array_flip($names);
 
         foreach (self::models($this->types) as $class) {
-            /** @var Model $prototype */
             $prototype = new $class;
+
+            if (! method_exists($prototype, 'extraScreen')) {
+                continue;
+            }
+
             $screen = (string) $prototype->extraScreen();
 
             if (! $this->screens->has($screen)) {
@@ -50,13 +54,18 @@ final readonly class RecordIcons implements IconUsageSource
             $drafts = in_array(HasDraft::class, class_uses_recursive($prototype), true);
 
             foreach ($prototype->newQuery()->cursor() as $record) {
+                if (! method_exists($record, 'extraRaw') || ! method_exists($record, 'extraColumn')) {
+                    continue;
+                }
+
                 $live = self::pick($tree, $record->extraRaw());
                 $draft = [];
 
-                if ($drafts) {
+                if ($drafts && method_exists($record, 'draftValues')) {
                     $values = $record->draftValues();
+                    $column = (string) $record->extraColumn();
                     // A draft that leaves `extra` alone — or no draft — is the record as it stands.
-                    $draft = array_key_exists($record->extraColumn(), $values) ? self::pick($tree, $values[$record->extraColumn()]) : $live;
+                    $draft = is_array($values) && array_key_exists($column, $values) ? self::pick($tree, $values[$column]) : $live;
                 }
 
                 foreach (array_unique([...array_keys($live), ...array_keys($draft)]) as $key) {
