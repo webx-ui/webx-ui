@@ -184,4 +184,72 @@ final class ThemeIconsTest extends TestCase
             ->expectsOutputToContain('3 icons, every one its templates name')
             ->assertSuccessful();
     }
+    /** SITE_ICONS §5.2, I7: a page asks the manifest sync wrote, not the `icons/` of every layer. */
+    #[Test]
+    public function a_page_reads_the_names_from_the_manifest_without_listing_the_layers(): void
+    {
+        $this->artisan('webx:theme:sync')->assertSuccessful();
+        $this->app->forgetScopedInstances();
+
+        $manifest = $this->app->bootstrapPath('cache/webx-theme-icons.php');
+        $this->assertFileExists($manifest);
+        $written = include $manifest;
+        $this->assertIsArray($written);
+        $this->assertSame(['arrow-right' => 1, 'phone' => 1, 'star' => 1], $written['icons']);
+
+        $icons = $this->app->make(ThemeIcons::class);
+        $html = Blade::render('<x-theme::icon name="phone" /><x-theme::icon name="fax" />');
+        $this->assertStringContainsString('/icons.svg#phone"/>', $html);
+        $this->assertSame($icons, $this->app->make(ThemeIcons::class), 'one instance a request');
+        $this->assertNull((new \ReflectionProperty(ThemeIcons::class, 'sources'))->getValue($icons), 'no layer was listed');
+
+        // What the manifest says is what a page draws: a name only it has is drawn too.
+        $written['icons']['ghost'] = 1;
+        file_put_contents($manifest, '<?php return '.var_export($written, true).';');
+        $this->app->forgetScopedInstances();
+        $this->assertStringContainsString('/icons.svg#ghost"/>', Blade::render('<x-theme::icon name="ghost" />'));
+    }
+
+    #[Test]
+    public function a_manifest_of_another_sprite_or_chain_is_not_trusted(): void
+    {
+        $this->artisan('webx:theme:sync')->assertSuccessful();
+        $manifest = $this->app->bootstrapPath('cache/webx-theme-icons.php');
+        $written = include $manifest;
+        $this->assertIsArray($written);
+
+        foreach (['hash' => 'aaaaaaaaaaaa', 'chain' => sha1('other'), 'version' => 0] as $key => $value) {
+            $stale = [...$written, $key => $value, 'icons' => ['ghost' => 1]];
+            file_put_contents($manifest, '<?php return '.var_export($stale, true).';');
+            $this->app->forgetScopedInstances();
+
+            $icons = $this->app->make(ThemeIcons::class);
+            $this->assertFalse($icons->has('ghost'), $key);
+            $this->assertTrue($icons->has('phone'), $key.': the layers are read instead');
+        }
+
+        // Lost: the layers again, and the next sync writes it back.
+        unlink($manifest);
+        $this->app->forgetScopedInstances();
+        $this->assertTrue($this->app->make(ThemeIcons::class)->has('star'));
+        $this->artisan('webx:theme:sync')->expectsOutputToContain('unchanged')->assertSuccessful();
+        $this->assertFileExists($manifest);
+    }
+
+    #[Test]
+    public function an_icon_added_after_sync_is_a_hint_to_sync_again(): void
+    {
+        $this->artisan('webx:theme:sync')->assertSuccessful();
+        $manifest = $this->app->bootstrapPath('cache/webx-theme-icons.php');
+        $written = include $manifest;
+        $this->assertIsArray($written);
+        unset($written['icons']['star']);
+        file_put_contents($manifest, '<?php return '.var_export($written, true).';');
+        $this->app->forgetScopedInstances();
+
+        $this->assertStringNotContainsString('<use', Blade::render('<x-theme::icon name="star" />'));
+
+        $this->app['config']->set('app.debug', true);
+        $this->assertStringContainsString('the icon sprite is out of date: php artisan webx:theme:sync', Blade::render('<x-theme::icon name="star" />'));
+    }
 }

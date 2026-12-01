@@ -73,7 +73,8 @@ and the site's `theme/`). **The rules every theme keeps, numbered as the check n
 - **Words of the layout**: `__('theme::theme.<key>')` — each layer's `lang/<locale>/theme.php`
   bottom up, then the site's `lang/vendor/theme/<locale>/theme.php`.
 - **Icons**: each layer's `icons/<name>.svg` is a `<symbol>` of one sprite, the higher layer
-  winning by name; `<x-theme::icon name="phone" />` (`label="…"` makes it `role="img"`).
+  winning by name; `<x-theme::icon name="phone" />` (`label="…"` makes it `role="img"`); a page
+  reads the names sync wrote to `bootstrap/cache/webx-theme-icons.php`, not the layers' `icons/`.
   **`SvgSymbol::sanitize($svg, $name, keepColors:, limits:)`** — the white list every icon goes
   through (theme files and the site's own): shapes only, ids as `<name>--<id>`, one literal colour
   → `currentColor`, a DOCTYPE/entity refused (`InvalidSvg` with `reason`); what it drops is in `dropped`.

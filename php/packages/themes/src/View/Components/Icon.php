@@ -73,6 +73,7 @@ class Icon extends Component
         }
 
         return match (true) {
+            ! $known && $icons->inLayers($this->name) => 'the icon sprite is out of date: php artisan webx:theme:sync',
             ! $known && app()->bound(ExtraIcons::class) => "no icon {$this->name} in the theme nor among the icons of the site",
             ! $known => "no icon {$this->name} in the chain: add icons/{$this->name}.svg to a layer",
             $extra && $sprite === null => "the sprite of the site's icons is not built: php artisan webx:icons:build",

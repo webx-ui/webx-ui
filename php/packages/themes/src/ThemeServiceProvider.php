@@ -91,7 +91,7 @@ class ThemeServiceProvider extends ServiceProvider
         $this->app->singletonIf(ModuleStyles::class, fn (Application $app) => new ModuleStyles($app->make(ThemeAssets::class)));
 
         // Scoped: it remembers what it read of the icons, and a long-lived worker should see a sync.
-        $this->app->scoped(ThemeIcons::class, fn (Application $app) => new ThemeIcons($app->make(ThemeChain::class), $app->make(ThemeAssets::class)));
+        $this->app->scoped(ThemeIcons::class, fn (Application $app) => new ThemeIcons($app->make(ThemeChain::class), $app->make(ThemeAssets::class), $app->bootstrapPath('cache/webx-theme-icons.php')));
 
         // Extended rather than replaced: whatever loader the site or another package set up stays
         // the one that answers every namespace but `theme`.
