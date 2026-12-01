@@ -41,7 +41,7 @@ ground, at 16, 24 and 48 pixels — before anything is saved. The icon is then i
 `wx-icon-picker` with `source: "theme"`, under «Site». An agent does the same over MCP: read
 `icons://rules`, then `icons_create` with the name and the markup — `dry_run: true` first shows
 what the white list keeps. A name the theme has is refused; an icon that stands somewhere (a block's
-field, a header, a template) is not renamed, nor deleted without `force` — `icons_usage` says
+field, a header, a template, a setting, a field of a module's form) is not renamed, nor deleted without `force` — `icons_usage` says
 where. Permissions: `icons.view` reads, `icons.manage` writes; `editor` and `developer` manage,
 `seo` reads.
 

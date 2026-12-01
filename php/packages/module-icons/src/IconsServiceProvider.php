@@ -23,6 +23,9 @@ use WebxUi\Icons\Panel\IconsModule;
 use WebxUi\Icons\Usage\BlockFieldIcons;
 use WebxUi\Icons\Usage\BlockTemplateIcons;
 use WebxUi\Icons\Usage\IconUsage;
+use WebxUi\Icons\Usage\RecordIcons;
+use WebxUi\Icons\Usage\SettingIcons;
+use WebxUi\Settings\SettingsServiceProvider;
 use WebxUi\Themes\Contracts\ExtraIcons;
 
 /**
@@ -34,8 +37,8 @@ use WebxUi\Themes\Contracts\ExtraIcons;
  * lost, and the doctor for a manifest left behind.
  *
  * Writes go through {@see SiteIconWriter} — the MCP tools `icons_*` and the panel's section `icons` —
- * and a used icon is found by the sources tagged {@see IconUsage::TAG}: the blocks' fields and
- * templates where `webx-ui/module-blocks` is installed.
+ * and a used icon is found by the sources tagged {@see IconUsage::TAG}: the modules' records, the
+ * settings, and the blocks' fields and templates where `webx-ui/module-blocks` is installed.
  */
 class IconsServiceProvider extends ServiceProvider
 {
@@ -108,16 +111,32 @@ class IconsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Where an icon stands (§8.2): the content and the templates of the blocks, where the blocks
-     * are installed — asked at boot, when every provider has registered.
+     * Where an icon stands (§8.2): the fields of the modules' records; the settings and the
+     * content and templates of the blocks where those are installed — asked at boot, when every
+     * provider has registered.
      */
     private function registerUsage(): void
     {
-        if (! class_exists(BlocksServiceProvider::class) || $this->app->getProviders(BlocksServiceProvider::class) === []) {
-            return;
+        // The records of the modules: a picker a project patches onto a form (§8.2, source 3).
+        $this->app->tag([RecordIcons::class], IconUsage::TAG);
+
+        // Saving such a record moves the counts. Asked once every provider has registered its
+        // journal types — the list of the records — and before a request saves anything.
+        $this->app->booted(function (): void {
+            $models = RecordIcons::models($this->app->make(HistoryTypes::class));
+
+            if ($models !== []) {
+                $this->app->make(CacheGroups::class)->bumpOn(IconUsage::GROUP, ...$models);
+            }
+        });
+
+        if (class_exists(SettingsServiceProvider::class) && $this->app->getProviders(SettingsServiceProvider::class) !== []) {
+            $this->app->tag([SettingIcons::class], IconUsage::TAG);
         }
 
-        $this->app->tag([BlockFieldIcons::class, BlockTemplateIcons::class], IconUsage::TAG);
+        if (class_exists(BlocksServiceProvider::class) && $this->app->getProviders(BlocksServiceProvider::class) !== []) {
+            $this->app->tag([BlockFieldIcons::class, BlockTemplateIcons::class], IconUsage::TAG);
+        }
     }
 
     /** Who changed which icon and how — the markup before and after, whole (§4). */

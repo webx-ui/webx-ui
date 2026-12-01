@@ -40,9 +40,12 @@ make and the tag are `webx-ui/themes` — read its guide for those.
   the places and a delete that names them; API `/api/cms/icons` (`IconController`), help in
   `resources/help`. A `wx-icon-picker` with `source: "theme"` offers the site's icons as a group
   of its own (`IconSets::extend()` from the manifest — no query).
-- **Usage** `Usage\IconUsage` asks every `Usage\IconUsageSource` tagged `webx-icons.usage`; with
-  `webx-ui/module-blocks` — the `wx-icon-picker` fields of blocks and regions (live and draft) and
-  `<x-theme::icon name="…">` in the templates of block types. Counts are cached in `icon-usage`.
+- **Usage** `Usage\IconUsage` asks every `Usage\IconUsageSource` tagged `webx-icons.usage`:
+  `RecordIcons` — a `wx-icon-picker` patched onto a module's form, in `extra` (live and draft) of
+  the journal's models with `HasExtra`; with `webx-ui/module-settings` — `SettingIcons`, a picker on
+  the settings screens; with `webx-ui/module-blocks` — the pickers of blocks and regions (live and
+  draft) and `<x-theme::icon name="…">` in the templates of block types. Counts are cached in
+  `icon-usage`, moved by those models' saves.
 - **Journal** type `icons.icon`: name, markup (whole), source, licence.
 - **Config** `config/webx-icons.php`: limits (markup in 64 KB, kept 32 KB and 2000 elements, 500
   icons), the folder and the number of earlier sprites kept, where the manifest goes.
@@ -65,7 +68,7 @@ for neither.
 | The manifest out of `bootstrap/cache`       | `webx-icons.manifest` — an absolute path the PHP process can write                                  |
 | The sprite on another public folder         | `webx-icons.sprite.root` and `webx-icons.sprite.directory`                                          |
 | The config file in the site                 | `php artisan vendor:publish --tag=webx-icons-config`                                                |
-| An icon kept somewhere the blocks are not   | a class implementing `Usage\IconUsageSource`, tagged `webx-icons.usage` in your provider            |
+| An icon kept somewhere none of these look   | a class implementing `Usage\IconUsageSource`, tagged `webx-icons.usage` in your provider            |
 | The sprite cached forever by your own nginx | `location /storage/webx-icons/ { add_header Cache-Control "public, max-age=31536000, immutable"; }` |
 
 ## Do not
