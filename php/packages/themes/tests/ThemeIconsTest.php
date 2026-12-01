@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace WebxUi\Themes\Tests;
 
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use PHPUnit\Framework\Attributes\Test;
+use WebxUi\Themes\Contracts\ExtraIcons;
 use WebxUi\Themes\ThemeChain;
 use WebxUi\Themes\ThemeIcons;
 
@@ -113,6 +115,38 @@ final class ThemeIconsTest extends TestCase
         $this->app['config']->set('app.debug', true);
         $this->assertStringContainsString('the icon sprite is not published: php artisan webx:theme:sync', Blade::render('<x-theme::icon name="phone" />'));
         $this->assertStringContainsString('no icon fax in the chain: add icons/fax.svg to a layer', Blade::render('<x-theme::icon name="fax" />'));
+    }
+
+    /** SITE_ICONS §5.2: a name the chain lacks goes to the extra icons; one it has never does. */
+    #[Test]
+    public function a_name_the_chain_lacks_is_drawn_from_the_extra_icons(): void
+    {
+        $this->artisan('webx:theme:sync')->assertSuccessful();
+        $this->app->forgetScopedInstances();
+
+        $this->app->instance(ExtraIcons::class, new class implements ExtraIcons
+        {
+            public function has(string $name): bool
+            {
+                return in_array($name, $this->names(), true);
+            }
+
+            public function names(): array
+            {
+                return ['deck', 'phone'];
+            }
+
+            public function url(UrlGenerator $urls): string
+            {
+                return '/storage/webx-icons/abc.svg';
+            }
+        });
+
+        $this->assertStringContainsString('<use href="/storage/webx-icons/abc.svg#deck"/>', Blade::render('<x-theme::icon name="deck" />'));
+        $this->assertStringContainsString('/icons.svg#phone"/>', Blade::render('<x-theme::icon name="phone" />'), 'the theme first');
+
+        $this->app['config']->set('app.debug', true);
+        $this->assertStringContainsString('no icon fax in the theme nor among the icons of the site', Blade::render('<x-theme::icon name="fax" />'));
     }
 
     #[Test]

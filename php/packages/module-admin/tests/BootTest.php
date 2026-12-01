@@ -194,6 +194,23 @@ final class BootTest extends TestCase
         $this->assertContains('php artisan webx:theme:sync', $this->lines($this->plan(['webx-ui/module-admin', 'webx-ui/themes', 'webx-ui/widgets'])));
     }
 
+    /** SITE_ICONS §11: the manifest of the site's icons is built in every container, after the theme's sprite. */
+    #[Test]
+    public function it_builds_the_sprite_of_the_site_icons_where_the_module_is_installed(): void
+    {
+        config()->set('webx-themes.theme', 'theme');
+
+        $lines = $this->lines($this->plan(['webx-ui/module-admin', 'webx-ui/themes', 'webx-ui/module-icons']));
+
+        $this->assertContains('php artisan webx:icons:build', $lines);
+        $this->assertGreaterThan(array_search('php artisan webx:theme:sync', $lines, true), array_search('php artisan webx:icons:build', $lines, true));
+        $this->assertNotContains('php artisan webx:icons:build', $this->lines($this->plan(['webx-ui/module-admin', 'webx-ui/themes'])));
+
+        $step = $this->step($this->plan(['webx-ui/module-admin', 'webx-ui/module-icons']), 'webx:icons:build');
+        $this->assertNotNull($step);
+        $this->assertFalse($step->fatal, 'an icon missing is not a reason to stop a boot');
+    }
+
     /** COMPOSITIONS §6.2: the layout compiled from its tree, before view:cache caches it like any view. */
     #[Test]
     public function it_compiles_the_compositions_before_the_views_are_cached(): void

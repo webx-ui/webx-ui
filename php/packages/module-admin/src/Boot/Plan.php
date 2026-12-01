@@ -56,6 +56,7 @@ final class Plan
             $this->passportKeys(),
             ...$this->locales(),
             $this->themeFiles(),
+            $this->siteIcons(),
             $this->compositions(),
             $this->administrator(),
             $this->defaultRoles(),
@@ -158,6 +159,26 @@ final class Plan
             'webx:theme:sync',
             ['webx:theme:sync'],
             'the theme stylesheets answer from public/themes',
+            fatal: false,
+        );
+    }
+
+    /**
+     * The sprite and the manifest of the site's icons (SITE_ICONS §11), which a container does not
+     * carry: the manifest lives in `bootstrap/cache`, and a sprite on the disk may belong to data
+     * restored since. Writes nothing when they already say what the table says. Not fatal: a page
+     * with an icon missing is still a page.
+     */
+    private function siteIcons(): ?Step
+    {
+        if (! $this->catalogue->has('webx-ui/module-icons')) {
+            return null;
+        }
+
+        return new Step(
+            'webx:icons:build',
+            ['webx:icons:build'],
+            "the site's icons are drawn from the sprite of the rows in the database",
             fatal: false,
         );
     }
