@@ -184,6 +184,7 @@ final class ThemeIconsTest extends TestCase
             ->expectsOutputToContain('3 icons, every one its templates name')
             ->assertSuccessful();
     }
+
     /** SITE_ICONS §5.2, I7: a page asks the manifest sync wrote, not the `icons/` of every layer. */
     #[Test]
     public function a_page_reads_the_names_from_the_manifest_without_listing_the_layers(): void
