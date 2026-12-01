@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace WebxUi\Themes;
 
-use DOMAttr;
-use DOMDocument;
-use DOMElement;
-use DOMNode;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use WebxUi\Themes\Exceptions\InvalidSvg;
 
 /**
  * The icons of the chain as one sprite (spec §13.1): each layer's `icons/<name>.svg` becomes a
@@ -23,6 +20,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  *
  * An icon takes the colour of the text around it: a fill or stroke written into the file is
  * `currentColor` or `none`, and `webx:theme:check` says so about any other ({@see problems()}).
+ * The markup goes through the white list of {@see SvgSymbol}, the one the site's icons share.
  */
 class ThemeIcons
 {
@@ -32,12 +30,6 @@ class ThemeIcons
 
     /** What a file under `icons/` may be called: the name the template writes, lowercase and dashed. */
     public const string NAME_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
-
-    /** Kept on the symbol from the file's root, so a stroke icon stays a stroke icon. */
-    private const array ROOT_ATTRIBUTES = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'fill-rule', 'clip-rule'];
-
-    /** Paint values that follow the text, or paint nothing. */
-    private const array FOLLOWING = ['currentcolor', 'none', 'inherit', 'transparent', 'context-fill', 'context-stroke'];
 
     /** @var array<string, array{file: string, layer: string}>|null */
     private ?array $sources = null;
@@ -165,47 +157,24 @@ class ThemeIcons
     }
 
     /**
-     * The file as a `<symbol>`: its viewBox and paint attributes, its content without scripts,
-     * styles and event handlers. Null when it is not an SVG with a viewBox — there is nothing a
-     * `<use>` could scale.
+     * The file as a `<symbol>`, cut down to shapes by {@see SvgSymbol} — the same white list the
+     * site's own icons go through, with the theme's colours kept as its author drew them (the
+     * check says which do not follow the text). Null when it is not an SVG with a viewBox, or
+     * markup the white list refuses outright — there is nothing a `<use>` could show.
      */
     public static function symbol(string $name, string $svg): ?string
     {
-        $root = self::root($svg);
-        $box = $root === null ? null : self::viewBox($root);
-
-        if ($root === null || $box === null) {
+        try {
+            return SvgSymbol::sanitize($svg, $name, keepColors: true, limits: SvgLimits::none())->symbol($name);
+        } catch (InvalidSvg) {
             return null;
         }
-
-        self::clean($root);
-
-        $attributes = 'id="'.htmlspecialchars($name, ENT_XML1).'" viewBox="'.htmlspecialchars($box, ENT_XML1).'"';
-
-        foreach (self::ROOT_ATTRIBUTES as $attribute) {
-            if ($root->hasAttribute($attribute)) {
-                $attributes .= ' '.$attribute.'="'.htmlspecialchars($root->getAttribute($attribute), ENT_XML1).'"';
-            }
-        }
-
-        $content = '';
-
-        foreach ($root->childNodes as $child) {
-            if ($child instanceof DOMElement) {
-                $content .= (string) $root->ownerDocument?->saveXML($child);
-            }
-        }
-
-        // Every child carries the namespace it inherited; inside the sprite it is the default one.
-        $content = str_replace(' xmlns="http://www.w3.org/2000/svg"', '', $content);
-
-        return "<symbol {$attributes}>{$content}</symbol>";
     }
 
     /**
-     * What is wrong with an icon file, for `webx:theme:check`: a name a template cannot write, a
-     * file that is not an SVG or has no viewBox, a paint that does not follow the text, and what
-     * the sprite drops — a script, a stylesheet, an event handler.
+     * What is wrong with an icon file, for `webx:theme:check`: a name a template cannot write,
+     * markup the sprite leaves out (not an SVG, no viewBox, a DOCTYPE or an entity), a paint that
+     * does not follow the text, and whatever the white list of {@see SvgSymbol} drops.
      *
      * @return list<string>
      */
@@ -217,130 +186,21 @@ class ThemeIcons
             $problems[] = "the name \"{$name}\" is not lowercase letters, digits and dashes — <x-theme::icon> cannot ask for it, and the sprite leaves it out";
         }
 
-        $root = self::root($svg);
-
-        if ($root === null) {
-            return [...$problems, 'not an SVG document — the sprite leaves it out'];
+        try {
+            $symbol = SvgSymbol::sanitize($svg, $name, keepColors: true, limits: SvgLimits::none());
+        } catch (InvalidSvg $refused) {
+            return [...$problems, $refused->getMessage().' — the sprite leaves it out'];
         }
 
-        if (self::viewBox($root) === null) {
-            $problems[] = 'no viewBox, nor a width and height to make one of — the icon cannot be scaled, and the sprite leaves it out';
-        }
-
-        $paints = [];
-        $dropped = [];
-
-        foreach ([$root, ...self::descendants($root)] as $element) {
-            if (in_array($element->localName, ['script', 'style', 'foreignObject'], true)) {
-                $dropped['<'.$element->localName.'>'] = true;
-            }
-
-            foreach ($element->attributes ?? [] as $attribute) {
-                if (! $attribute instanceof DOMAttr) {
-                    continue;
-                }
-
-                $value = trim($attribute->value);
-
-                if (str_starts_with(strtolower($attribute->name), 'on')) {
-                    $dropped[$attribute->name] = true;
-                } elseif (in_array($attribute->name, ['fill', 'stroke', 'color', 'stop-color'], true) && self::literal($value)) {
-                    $paints[$attribute->name.'="'.$value.'"'] = true;
-                } elseif ($attribute->name === 'style' && preg_match_all('/(?:^|;)\s*(fill|stroke|color|stop-color)\s*:\s*([^;]+)/i', $value, $found, PREG_SET_ORDER) > 0) {
-                    foreach ($found as [, $property, $paint]) {
-                        if (self::literal(trim($paint))) {
-                            $paints[strtolower($property).': '.trim($paint)] = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        foreach (array_keys($paints) as $paint) {
+        foreach ($symbol->literals as $paint) {
             $problems[] = "literal colour {$paint} — the icon does not take the colour of the text; write currentColor";
         }
 
-        foreach (array_keys($dropped) as $what) {
+        foreach ($symbol->dropped as $what) {
             $problems[] = "{$what} — the sprite drops it; an icon is shapes only";
         }
 
         return $problems;
-    }
-
-    private static function literal(string $paint): bool
-    {
-        return ! in_array(strtolower($paint), self::FOLLOWING, true) && ! str_starts_with($paint, 'url(');
-    }
-
-    private static function root(string $svg): ?DOMElement
-    {
-        if (trim($svg) === '') {
-            return null;
-        }
-
-        $document = new DOMDocument;
-        $previous = libxml_use_internal_errors(true);
-        $loaded = $document->loadXML($svg, LIBXML_NONET);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-
-        $root = $loaded ? $document->documentElement : null;
-
-        return $root instanceof DOMElement && $root->localName === 'svg' ? $root : null;
-    }
-
-    /** The root's viewBox, or one made of a plain width and height. */
-    private static function viewBox(DOMElement $root): ?string
-    {
-        $box = trim($root->getAttribute('viewBox'));
-
-        if (preg_match('/^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/', $box) === 1) {
-            return (string) preg_replace('/[\s,]+/', ' ', $box);
-        }
-
-        $width = trim($root->getAttribute('width'));
-        $height = trim($root->getAttribute('height'));
-
-        if (preg_match('/^[\d.]+(?:px)?$/', $width) === 1 && preg_match('/^[\d.]+(?:px)?$/', $height) === 1) {
-            return '0 0 '.(float) $width.' '.(float) $height;
-        }
-
-        return null;
-    }
-
-    /** Drops what an icon has no business carrying into every page: scripts, styles, handlers. */
-    private static function clean(DOMElement $root): void
-    {
-        foreach (self::descendants($root) as $element) {
-            if (in_array($element->localName, ['script', 'style', 'foreignObject'], true)) {
-                $element->parentNode?->removeChild($element);
-
-                continue;
-            }
-
-            foreach (iterator_to_array($element->attributes ?? []) as $attribute) {
-                if ($attribute instanceof DOMAttr && str_starts_with(strtolower($attribute->name), 'on')) {
-                    $element->removeAttributeNode($attribute);
-                }
-            }
-        }
-    }
-
-    /**
-     * @return list<DOMElement>
-     */
-    private static function descendants(DOMNode $node): array
-    {
-        $found = [];
-
-        foreach ($node->childNodes as $child) {
-            if ($child instanceof DOMElement) {
-                $found[] = $child;
-                array_push($found, ...self::descendants($child));
-            }
-        }
-
-        return $found;
     }
 
     /** Where the sprite goes: the same scheme as a packaged layer, under `public/themes/icons`. */

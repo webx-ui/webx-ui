@@ -74,6 +74,9 @@ and the site's `theme/`). **The rules every theme keeps, numbered as the check n
   bottom up, then the site's `lang/vendor/theme/<locale>/theme.php`.
 - **Icons**: each layer's `icons/<name>.svg` is a `<symbol>` of one sprite, the higher layer
   winning by name; `<x-theme::icon name="phone" />` (`label="…"` makes it `role="img"`).
+  **`SvgSymbol::sanitize($svg, $name, keepColors:, limits:)`** — the white list every icon goes
+  through (theme files and the site's own): shapes only, ids as `<name>--<id>`, one literal colour
+  → `currentColor`, a DOCTYPE/entity refused (`InvalidSvg` with `reason`); what it drops is in `dropped`.
 - **Assets**: `theme_asset('img/wave.svg')` — the URL of the highest layer's `assets/…` as sync
   published it; a path no layer has is `''`.
 - **Fonts**: `fonts` — `{ "family", "weight", "style", "files": { "<script>": "fonts/….woff2" } }` under `assets/`, an `@font-face` per script with its `unicode-range`; `"preload": true` preloads the files of the page language's script only; `"fallback": {"local": ["Arial"], "size-adjust": "…%", "ascent-override", "descent-override", "line-gap-override"}` prints `"<Family> Fallback"`, put after the family in every font token. The check and `webx:doctor` compare the scripts with the site's languages.

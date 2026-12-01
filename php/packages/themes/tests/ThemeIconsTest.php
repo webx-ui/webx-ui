@@ -51,7 +51,7 @@ final class ThemeIconsTest extends TestCase
         $this->assertStringEndsWith('site/theme/icons/phone.svg', $icons->sources()['phone']['file']);
 
         $sprite = $icons->sprite();
-        $this->assertStringContainsString('<symbol id="phone" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" data-layer="local"/></symbol>', $sprite);
+        $this->assertStringContainsString('<symbol id="phone" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></symbol>', $sprite);
         $this->assertStringNotContainsString('M5 4h4', $sprite);
     }
 
@@ -133,7 +133,7 @@ final class ThemeIconsTest extends TestCase
             ->expectsOutputToContain('icons/Big_Arrow.svg  the name "Big_Arrow" is not lowercase letters')
             ->expectsOutputToContain('icons/Big_Arrow.svg  no viewBox')
             ->expectsOutputToContain('icons/logo.svg  literal colour fill="#e11d48" — the icon does not take the colour of the text')
-            ->expectsOutputToContain('icons/logo.svg  literal colour stroke: #000')
+            ->expectsOutputToContain('icons/logo.svg  literal colour stroke="#000"')
             ->expectsOutputToContain('icons/logo.svg  <style> — the sprite drops it')
             ->expectsOutputToContain('icons/handler.svg  <script> — the sprite drops it')
             ->expectsOutputToContain('icons/handler.svg  onload — the sprite drops it')
