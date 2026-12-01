@@ -6,6 +6,7 @@ return [
     'title' => 'Іконки',
     'icon' => 'Іконка',
     'usage' => 'Де стоять іконки',
+    'group-site' => 'Сайт',
     'fields' => [
         'name' => 'Ім’я',
         'svg' => 'SVG',

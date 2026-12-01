@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use WebxUi\Admin\Http\ApiResponse;
+use WebxUi\Admin\Screens\ScreenRegistry;
 use WebxUi\Blocks\BlockComponents;
 use WebxUi\Blocks\BlockType;
 use WebxUi\Blocks\Exceptions\BlocksException;
@@ -88,7 +89,20 @@ final class BlockController
                 && ($block->allowed_in === null || in_array(Regions::ALLOWED_IN.$region, $block->allowed_in, true)))->values();
         }
 
-        return ApiResponse::data($this->many($blocks, $usage->counts(), withContent: true));
+        // The schemas are drawn as forms of content here, so a field naming a set of icons gets the
+        // set spelled out, as a screen's does: `source: "theme"` — the theme's icons and the site's.
+        $screens = app(ScreenRegistry::class);
+        $types = array_map(static function (BlockResource $type) use ($request, $screens): array {
+            $row = $type->toArray($request);
+
+            if (is_array($row['content']['schema'] ?? null)) {
+                $row['content']['schema'] = $screens->present(array_values($row['content']['schema']));
+            }
+
+            return $row;
+        }, $this->many($blocks, $usage->counts(), withContent: true));
+
+        return ApiResponse::data($types);
     }
 
     public function show(Block $block, Usage $usage): JsonResponse

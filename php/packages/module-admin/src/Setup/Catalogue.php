@@ -60,6 +60,15 @@ final class Catalogue
             'requires' => ['admins'],
             'demo' => [],
         ],
+        'icons' => [
+            'package' => 'webx-ui/module-icons',
+            'npm' => '@webx-ui/module-icons',
+            'label' => 'Icons — the site\'s own SVG icons beside the theme\'s, added without a deploy',
+            'default' => false,
+            'requires' => ['admins'],
+            'demo' => [],
+            'public' => false,
+        ],
         'blocks' => [
             'package' => 'webx-ui/module-blocks',
             'npm' => '@webx-ui/module-blocks',

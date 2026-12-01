@@ -322,10 +322,14 @@ final class ScreenRegistry
     /**
      * Every node, a repeater's row fields included, through its type's {@see Presents}.
      *
+     * Public for a tree the panel gets other than as a screen — the schema of a block type, drawn
+     * as the form of a block's content: its icon picker naming the theme's set is spelled out the
+     * same way.
+     *
      * @param  list<Node>  $nodes
      * @return list<Node>
      */
-    private function present(array $nodes): array
+    public function present(array $nodes): array
     {
         $container = Container::getInstance();
 

@@ -152,4 +152,76 @@ describe('WxIconPicker', () => {
       expect(wrapper.get('.wx-icon-picker__preview').classes()).not.toContain('is-unknown')
     })
   })
+
+  describe('with groups', () => {
+    const groups = [
+      { label: 'Theme', icons: ['area', 'bath'], sprite: '/themes/icons/abc/icons.svg' },
+      { label: 'Site', icons: ['deck', 'bath'], sprite: '/storage/webx-icons/def.svg' },
+    ]
+
+    async function openPicker(props: Record<string, unknown>) {
+      const wrapper = mountPicker(props)
+
+      await wrapper.get('input').trigger('focus')
+      await new Promise((resolve) => setTimeout(resolve))
+      await nextTick()
+
+      return wrapper
+    }
+
+    const headings = () =>
+      [...document.querySelectorAll('.wx-icon-picker__group')].map((node) =>
+        node.textContent?.trim(),
+      )
+
+    it('draws each group under its heading, a name once', async () => {
+      await openPicker({ modelValue: null, groups })
+
+      expect(headings()).toEqual(['Theme', 'Site'])
+      expect([...options()].map((option) => option.getAttribute('title'))).toEqual([
+        'area',
+        'bath',
+        'deck',
+      ])
+    })
+
+    /* The page draws a name of both from the theme's sprite, so the grid does as well. */
+    it("draws each name from its own group's sprite", async () => {
+      await openPicker({ modelValue: null, groups })
+
+      const hrefs = [...document.querySelectorAll('.wx-icon-picker__option use')].map((use) =>
+        use.getAttribute('href'),
+      )
+
+      expect(hrefs).toEqual([
+        '/themes/icons/abc/icons.svg#area',
+        '/themes/icons/abc/icons.svg#bath',
+        '/storage/webx-icons/def.svg#deck',
+      ])
+    })
+
+    it('searches all of them and leaves out a group with nothing found', async () => {
+      const wrapper = await openPicker({ modelValue: null, groups })
+
+      await wrapper.get('input').setValue('de')
+
+      expect(headings()).toEqual(['Site'])
+      expect([...options()].map((option) => option.getAttribute('title'))).toEqual(['deck'])
+    })
+
+    it('previews a name of the second group from its sprite', () => {
+      const wrapper = mountPicker({ modelValue: 'deck', groups })
+
+      expect(wrapper.get('.wx-icon-picker__preview use').attributes('href')).toBe(
+        '/storage/webx-icons/def.svg#deck',
+      )
+      expect(wrapper.get('.wx-icon-picker__preview').classes()).not.toContain('is-unknown')
+    })
+
+    it('marks a name of no group as unknown', () => {
+      const wrapper = mountPicker({ modelValue: 'search', groups })
+
+      expect(wrapper.get('.wx-icon-picker__preview').classes()).toContain('is-unknown')
+    })
+  })
 })

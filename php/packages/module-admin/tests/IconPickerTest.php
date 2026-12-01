@@ -8,6 +8,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\Test;
 use WebxUi\Admin\Facades\Screens;
+use WebxUi\Admin\Icons\IconGroup;
 use WebxUi\Admin\Icons\IconSet;
 use WebxUi\Admin\Icons\IconSets;
 use WebxUi\Admin\Screens\FieldTypes;
@@ -117,6 +118,43 @@ final class IconPickerTest extends TestCase
 
         $this->assertSame(['area', 'bath', 'bed'], $repeater->itemShape($node)['icon']['options']);
         $this->assertArrayNotHasKey('options', $repeater->itemShape($node)['label']);
+    }
+
+    /* The site's own icons beside the theme's (SITE_ICONS §9.1): two groups, each with its sprite. */
+    #[Test]
+    public function a_source_with_another_group_is_served_as_groups(): void
+    {
+        $sets = $this->app->make(IconSets::class);
+        $sets->register('theme', static fn (): IconSet => new IconSet(['area', 'bath', 'bed'], self::SPRITE), 'webx-admin::screens.icon-group-theme');
+        // A name the theme has is the theme's: the page draws that one, so the group leaves it out.
+        $sets->extend('theme', static fn (): IconGroup => new IconGroup('Site', ['bath', 'deck'], '/storage/webx-icons/abc.svg'));
+        $sets->extend('theme', static fn (): ?IconGroup => null);
+
+        $nodes = collect(Screens::render('flats.form'))->keyBy('id');
+
+        $this->assertSame([
+            'clearable' => true,
+            'groups' => [
+                ['label' => 'Theme', 'icons' => ['area', 'bath', 'bed'], 'sprite' => self::SPRITE],
+                ['label' => 'Site', 'icons' => ['deck'], 'sprite' => '/storage/webx-icons/abc.svg'],
+            ],
+        ], $nodes['mark']['props']);
+
+        $this->assertSame(['area', 'bath', 'bed', 'deck'], $sets->get('theme')?->names);
+        $this->assertSame(['mark' => 'deck'], $this->save(['mark' => 'deck'], []));
+        $this->assertSame(['There is no icon "pool" in this set. The set has: area, bath, bed, deck.'], $this->refused(['mark' => 'pool'], [])['mark']);
+    }
+
+    /* A site without icons of its own sees the field exactly as before. */
+    #[Test]
+    public function an_empty_group_leaves_the_set_as_it_was(): void
+    {
+        $sets = $this->app->make(IconSets::class);
+        $sets->extend('theme', static fn (): IconGroup => new IconGroup('Site', [], null));
+        $sets->extend('theme', static fn (): IconGroup => new IconGroup('Site', ['bed'], '/storage/webx-icons/abc.svg'));
+
+        $this->assertSame(['clearable' => true, 'icons' => ['area', 'bath', 'bed'], 'sprite' => self::SPRITE], collect(Screens::render('flats.form'))->keyBy('id')['mark']['props']);
+        $this->assertSame([], $sets->get('theme')?->groups);
     }
 
     /* The set the frame registers itself: the theme chain's icons, with the sprite once sync published it. */

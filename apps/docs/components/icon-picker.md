@@ -1,6 +1,7 @@
 <script setup>
 import IconPickerDemo from '../components/demos/IconPickerDemo.vue'
 import IconPickerSetDemo from '../components/demos/IconPickerSetDemo.vue'
+import IconPickerGroupsDemo from '../components/demos/IconPickerGroupsDemo.vue'
 </script>
 
 # IconPicker
@@ -73,6 +74,30 @@ only that the name is a short string, as before: the panel's set lives in the br
 first `webx:theme:sync` there is no sprite to point at: the names are the theme's, drawn by the
 panel's icons where it has them. More in [Screens](../guide/screens.md#icons-of-the-site-s-theme).
 
+## Groups
+
+`groups` puts several sets in one grid, each under its heading and drawn by its own sprite: the
+icons of the site's theme and the icons the site keeps in its database (`webx-ui/module-icons`).
+The search runs through all of them, a group with nothing found is left out, and the preview draws
+the chosen name from the sprite of its group. A name two groups share is the first one's — the
+site draws the theme's icon too.
+
+<IconPickerGroupsDemo />
+
+```vue
+<wx-icon-picker
+  v-model="icon"
+  :groups="[
+    { label: 'Theme', icons: ['area', 'bath'], sprite: '/themes/icons/3f2a…/icons.svg' },
+    { label: 'Site', icons: ['deck', 'pool'], sprite: '/storage/webx-icons/9c1e….svg' },
+  ]"
+/>
+```
+
+Given, `groups` stands in for `icons` and `sprite`. `module-admin` sends it for `source: "theme"`
+when there is more than one set to show; with the theme's icons alone the field gets `icons` and
+`sprite` as before. The headings are words of the screen: the server translates them.
+
 ## Why not a text field
 
 An unknown name draws nothing at all. `WxIcon` has no placeholder and no warning for a name the
@@ -94,6 +119,7 @@ icon chosen".
 | `modelValue`  | `string \| null`       | `null`                   | Icon name                                    |
 | `icons`       | `string[]`             | the panel's set          | The names to pick from                       |
 | `sprite`      | `string`               | —                        | SVG sprite that draws `icons`                |
+| `groups`      | `IconPickerGroup[]`    | —                        | Several sets, each with a heading and sprite |
 | `clearable`   | `boolean`              | `false`                  | Show a button that empties the field         |
 | `placeholder` | `string`               | `'Search icons'`         | Placeholder of the search box                |
 | `emptyText`   | `string`               | `'No icon of that name'` | Shown when nothing matches                   |

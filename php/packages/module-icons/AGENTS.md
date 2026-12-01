@@ -35,6 +35,11 @@ make and the tag are `webx-ui/themes` — read its guide for those.
 - **MCP** tools `icons_list` (the theme's and the site's, `shadowed`, `usage_count`), `icons_get`,
   `icons_create`, `icons_update`, `icons_delete`, `icons_usage`; resource `icons://rules`. Scopes
   `icons:read`, `icons:write`. The theme's icons are only read.
+- **Panel** section `icons` (npm `@webx-ui/module-icons`): the grid of the theme's and the site's
+  icons, the form `icons.form` (`resources/screens/form.json`) with a preview the server cleans,
+  the places and a delete that names them; API `/api/cms/icons` (`IconController`), help in
+  `resources/help`. A `wx-icon-picker` with `source: "theme"` offers the site's icons as a group
+  of its own (`IconSets::extend()` from the manifest — no query).
 - **Usage** `Usage\IconUsage` asks every `Usage\IconUsageSource` tagged `webx-icons.usage`; with
   `webx-ui/module-blocks` — the `wx-icon-picker` fields of blocks and regions (live and draft) and
   `<x-theme::icon name="…">` in the templates of block types. Counts are cached in `icon-usage`.
@@ -44,10 +49,10 @@ make and the tag are `webx-ui/themes` — read its guide for those.
 
 ### Permissions
 
-| Permission     | Opens                                                                              |
-| -------------- | ---------------------------------------------------------------------------------- |
-| `icons.view`   | `icons_list`, `icons_get`, `icons_usage`, `icons://rules`, the journal of an icon  |
-| `icons.manage` | `icons_create`, `icons_update`, `icons_delete` (and everything `icons.view` opens) |
+| Permission     | Opens                                                                               |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `icons.view`   | the section, `icons_list`, `icons_get`, `icons_usage`, `icons://rules`, the journal |
+| `icons.manage` | the form's writes, `icons_create`, `icons_update`, `icons_delete`                   |
 
 Ready-made roles: `editor` and `developer` hold both, `seo` reads. Picking an icon in a field asks
 for neither.

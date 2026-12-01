@@ -1,0 +1,82 @@
+{
+  "$schema": "https://webx-ui.github.io/webx-ui/schema/screen.json",
+  "screen": "icons.form",
+  "model": "icon",
+  "root": [
+    {
+      "id": "icon",
+      "type": "wx-card",
+      "children": [
+        {
+          "id": "name",
+          "type": "wx-input",
+          "name": "name",
+          "label": "trans::webx-icons::screen.name",
+          "help": "trans::webx-icons::screen.name-help",
+          "props": {
+            "maxlength": 64
+          }
+        },
+        {
+          "id": "svg",
+          "type": "wx-code-editor",
+          "name": "svg",
+          "label": "trans::webx-icons::screen.svg",
+          "help": "trans::webx-icons::screen.svg-help",
+          "props": {
+            "language": "html"
+          }
+        },
+        {
+          "id": "keep_colors",
+          "type": "wx-switch",
+          "name": "keep_colors",
+          "label": "trans::webx-icons::screen.keep-colors",
+          "help": "trans::webx-icons::screen.keep-colors-help"
+        }
+      ]
+    },
+    {
+      "id": "origin",
+      "type": "wx-card",
+      "label": "trans::webx-icons::screen.origin",
+      "children": [
+        {
+          "id": "source",
+          "type": "wx-input",
+          "name": "source",
+          "label": "trans::webx-icons::screen.source",
+          "help": "trans::webx-icons::screen.source-help",
+          "props": {
+            "maxlength": 191
+          }
+        },
+        {
+          "id": "license",
+          "type": "wx-input",
+          "name": "license",
+          "label": "trans::webx-icons::screen.license",
+          "help": "trans::webx-icons::screen.license-help",
+          "props": {
+            "maxlength": 64
+          }
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "type": "wx-card",
+      "label": "trans::webx-icons::screen.history",
+      "children": [
+        {
+          "id": "journal",
+          "type": "wx-history",
+          "props": {
+            "type": "icons.icon",
+            "title": ""
+          }
+        }
+      ]
+    }
+  ]
+}

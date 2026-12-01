@@ -39,6 +39,9 @@ class SiteIcon extends Model
     /** The type of its rows in the journal. */
     public const string TYPE = 'icons.icon';
 
+    /** The form of an icon in the panel. */
+    public const string SCREEN = 'icons.form';
+
     /** The longest name: the same as a file of the theme's `icons/`. */
     public const int NAME_LENGTH = 64;
 

@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace WebxUi\Icons;
 
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Support\ServiceProvider;
 use WebxUi\Admin\Doctor\DoctorChecks;
+use WebxUi\Admin\Help\HelpRegistry;
 use WebxUi\Admin\History\HistoryTypes;
+use WebxUi\Admin\Icons\IconGroup;
+use WebxUi\Admin\Icons\IconSets;
 use WebxUi\Admin\ModuleRegistry;
+use WebxUi\Admin\Screens\ScreenRegistry;
 use WebxUi\Admin\Snapshots\SnapshotTables;
 use WebxUi\Blocks\BlocksServiceProvider;
 use WebxUi\Cache\CacheGroups;
@@ -28,7 +33,7 @@ use WebxUi\Themes\Contracts\ExtraIcons;
  * on the boot of a container and after a snapshot is restored, a page that finds the manifest
  * lost, and the doctor for a manifest left behind.
  *
- * Writes go through {@see SiteIconWriter} — the MCP tools `icons_*` now, the panel's section next —
+ * Writes go through {@see SiteIconWriter} — the MCP tools `icons_*` and the panel's section `icons` —
  * and a used icon is found by the sources tagged {@see IconUsage::TAG}: the blocks' fields and
  * templates where `webx-ui/module-blocks` is installed.
  */
@@ -56,12 +61,26 @@ class IconsServiceProvider extends ServiceProvider
         $this->callAfterResolving(DoctorChecks::class, static function (DoctorChecks $checks): void {
             $checks->register(SiteIconsCheck::class);
         });
+
+        // `source: "theme"` is whatever `<x-theme::icon>` prints, so a picker of the theme's icons
+        // offers the site's under a heading of their own (decision 1) — from the manifest, no query.
+        $this->callAfterResolving(IconSets::class, function (IconSets $sets): void {
+            $sets->extend('theme', function (): IconGroup {
+                $manifest = $this->app->make(SiteIconManifest::class);
+
+                return new IconGroup('webx-icons::module.group-site', $manifest->names(), $manifest->url($this->app->make(UrlGenerator::class)));
+            });
+        });
     }
 
     public function boot(): void
     {
+        $this->app->make(HelpRegistry::class)->directory(__DIR__.'/../resources/help');
+
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'webx-icons');
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        $this->app->make(ScreenRegistry::class)->register(SiteIcon::SCREEN, __DIR__.'/../resources/screens/form.json');
 
         $groups = $this->app->make(CacheGroups::class);
         $groups->declare(SiteIconsBuilder::GROUP);

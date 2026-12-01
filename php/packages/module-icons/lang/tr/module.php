@@ -6,6 +6,7 @@ return [
     'title' => 'Simgeler',
     'icon' => 'Simge',
     'usage' => 'Simgelerin kullanıldığı yerler',
+    'group-site' => 'Site',
     'fields' => [
         'name' => 'Ad',
         'svg' => 'SVG',

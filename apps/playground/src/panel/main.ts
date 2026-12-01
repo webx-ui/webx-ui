@@ -34,6 +34,7 @@ import { reviews } from '@webx-ui/module-reviews'
 import { seo } from '@webx-ui/module-seo'
 import { services } from '@webx-ui/module-services'
 import { snippets } from '@webx-ui/module-snippets'
+import { icons } from '@webx-ui/module-icons'
 import { tariffs } from '@webx-ui/module-tariffs'
 import { delivery } from '@webx-ui/module-delivery'
 import { payments } from '@webx-ui/module-payments'
@@ -114,6 +115,7 @@ const admin = createAdmin({
     menu(),
     regions(),
     media(),
+    icons(),
     blocks(),
     seo(),
     snippets(),

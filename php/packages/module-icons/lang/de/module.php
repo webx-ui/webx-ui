@@ -6,6 +6,7 @@ return [
     'title' => 'Symbole',
     'icon' => 'Symbol',
     'usage' => 'Wo Symbole stehen',
+    'group-site' => 'Website',
     'fields' => [
         'name' => 'Name',
         'svg' => 'SVG',

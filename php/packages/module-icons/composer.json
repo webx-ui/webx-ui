@@ -58,6 +58,17 @@
             "providers": [
                 "WebxUi\\Icons\\IconsServiceProvider"
             ]
+        },
+        "webx": {
+            "module": "icons",
+            "npm": {
+                "@webx-ui/module-icons": "^0.0.0"
+            },
+            "panel": {
+                "import": "import { icons } from '@webx-ui/module-icons'",
+                "style": "@webx-ui/module-icons/style.css",
+                "register": "icons()"
+            }
         }
     },
     "config": {

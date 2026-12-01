@@ -297,6 +297,7 @@ import {
   snippetHistory,
   writeSnippet,
 } from './snippets'
+import { clean, deleteIcon, findIcon, iconDetail, listIcons, writeIcon } from './icons'
 import { handleSeoLinkFiles, registerSeoLinks } from './seo-links'
 import { registerManticore } from './catalog-manticore'
 import { brandHistory, registerDictionaries } from './catalog-dictionaries'
@@ -1075,6 +1076,16 @@ function manifestOf(locale: string) {
         order: 860,
         group: 'system',
         permissions: ['notifications.view', 'notifications.manage'],
+        meta: {},
+      },
+      /* Beside the media library: an icon is content, like a picture (SITE_ICONS §10). */
+      {
+        id: 'icons',
+        title: line(locale, 'webx-icons', 'module.title'),
+        icon: 'star',
+        order: 510,
+        group: 'system',
+        permissions: ['icons.view', 'icons.manage'],
         meta: {},
       },
       /* Only a super administrator has it until a role is given the one permission (§8). */
@@ -3282,6 +3293,63 @@ on('DELETE', '/snippets/(\\d+)/purge', ({ params }) => {
   if (record === null || record.deleted_at === null) throw new HttpFailure(404, 'Not found.')
 
   purgeSnippet(record)
+
+  return { data: null }
+})
+
+/* ------------------------------------------------------------------------------ icons ----- */
+
+/*
+ * The icons of the site (SITE_ICONS §9.2): the theme's and the site's as one list, an icon's form,
+ * the preview of the cleaning, a delete refused with the places until it is forced.
+ */
+function liveIcon(id: string) {
+  const record = findIcon(Number(id))
+
+  if (record === null) throw new HttpFailure(404, 'Not found.')
+
+  return record
+}
+
+on('GET', '/icons', () => listIcons())
+
+on('POST', '/icons', ({ body }) => {
+  const written = writeIcon(null, (body.values ?? {}) as Record<string, unknown>)
+
+  if ('errors' in written) throw refusal(written.errors)
+
+  return { data: iconDetail(written.record, written.dropped, written.recoloured) }
+})
+
+on('POST', '/icons/preview', ({ body }) => {
+  const values = (body.values ?? {}) as Record<string, unknown>
+  const result = clean(
+    typeof values.svg === 'string' ? values.svg : '',
+    values.keep_colors === true,
+  )
+
+  if ('error' in result) throw refusal({ svg: [result.error] })
+
+  return { data: { ...result, view_box: /viewBox="([^"]*)"/.exec(result.svg)?.[1] ?? '' } }
+})
+
+on('GET', '/icons/(\\d+)', ({ params }) => ({ data: iconDetail(liveIcon(params[0]!)) }))
+
+on('PUT', '/icons/(\\d+)', ({ params, body }) => {
+  const written = writeIcon(liveIcon(params[0]!), (body.values ?? {}) as Record<string, unknown>)
+
+  if ('errors' in written) throw refusal(written.errors)
+
+  return { data: iconDetail(written.record, written.dropped, written.recoloured) }
+})
+
+on('DELETE', '/icons/(\\d+)', ({ params, query }) => {
+  const icon = liveIcon(params[0]!)
+  const places = deleteIcon(icon, query.get('force') === '1')
+
+  if (places !== null) {
+    throw new HttpFailure(409, `${icon.name} is in use.`, undefined, undefined, { places })
+  }
 
   return { data: null }
 })

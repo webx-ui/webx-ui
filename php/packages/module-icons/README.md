@@ -35,7 +35,10 @@ same name.
 
 ## Adding an icon
 
-An icon of the site is content: an agent adds it over MCP, the panel's section comes next. Read
+An icon of the site is content. In the panel, «Icons» → «New icon»: a name, the markup pasted or
+an `.svg` file uploaded, and a preview of what the server's cleaning keeps — on a light and a dark
+ground, at 16, 24 and 48 pixels — before anything is saved. The icon is then in every field
+`wx-icon-picker` with `source: "theme"`, under «Site». An agent does the same over MCP: read
 `icons://rules`, then `icons_create` with the name and the markup — `dry_run: true` first shows
 what the white list keeps. A name the theme has is refused; an icon that stands somewhere (a block's
 field, a header, a template) is not renamed, nor deleted without `force` — `icons_usage` says

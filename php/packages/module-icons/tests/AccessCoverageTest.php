@@ -18,8 +18,8 @@ final class AccessCoverageTest extends TestCase
     #[Test]
     public function every_route_and_tool_asks_for_a_declared_permission(): void
     {
-        // No panel route yet: the section's screens come with stage I4 of SITE_ICONS, and their
-        // routes are checked here from then on (assertPanelRoutesNeedPermission).
+        $this->assertPanelRoutesNeedPermission('WebxUi\\Icons\\');
+
         $this->assertToolsNeedPermission('icons');
     }
 }

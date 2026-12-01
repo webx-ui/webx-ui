@@ -93,6 +93,7 @@ final class SiteIconWriter
                     "{$icon->name} is in use in ".count($places).' place(s), which write the name and would draw nothing once it changes: '
                     .self::list($places).'. Pick the new icon there first, or add the new name as another icon.',
                     $places,
+                    'name',
                 );
             }
         }
@@ -154,6 +155,17 @@ final class SiteIconWriter
     }
 
     /**
+     * What the white list leaves of the markup, as a save would keep it — for the panel to draw
+     * before anything is saved. The name only prefixes the ids inside.
+     *
+     * @throws IconRefused
+     */
+    public function preview(string $svg, bool $keepColors = false, string $name = 'preview'): SvgSymbol
+    {
+        return $this->clean($svg, preg_match(ThemeIcons::NAME_PATTERN, $name) === 1 ? $name : 'preview', $keepColors);
+    }
+
+    /**
      * A name the site may give an icon: the theme's pattern, not the theme's own, not taken.
      *
      * @throws IconRefused
@@ -161,11 +173,11 @@ final class SiteIconWriter
     public function name(string $name, ?SiteIcon $except = null): void
     {
         if (strlen($name) > SiteIcon::NAME_LENGTH || preg_match(ThemeIcons::NAME_PATTERN, $name) !== 1) {
-            throw new IconRefused("[{$name}] is not a name for an icon: lowercase letters and digits joined by single dashes, at most ".SiteIcon::NAME_LENGTH.' characters — the name a template writes.');
+            throw new IconRefused("[{$name}] is not a name for an icon: lowercase letters and digits joined by single dashes, at most ".SiteIcon::NAME_LENGTH.' characters — the name a template writes.', field: 'name');
         }
 
         if ($this->themeHas($name)) {
-            throw new IconRefused("{$name} is an icon of the theme — pick another name or use that one.");
+            throw new IconRefused("{$name} is an icon of the theme — pick another name or use that one.", field: 'name');
         }
 
         $taken = SiteIcon::query()->where('name', $name);
@@ -175,7 +187,7 @@ final class SiteIconWriter
         }
 
         if ($taken->exists()) {
-            throw new IconRefused("There is already an icon named {$name} — change that one, or pick another name.");
+            throw new IconRefused("There is already an icon named {$name} — change that one, or pick another name.", field: 'name');
         }
     }
 
@@ -195,13 +207,13 @@ final class SiteIconWriter
     private function clean(string $svg, string $name, bool $keepColors): SvgSymbol
     {
         if (trim($svg) === '') {
-            throw new IconRefused('The SVG is empty: send the markup of the icon, <svg …>…</svg>.');
+            throw new IconRefused('The SVG is empty: send the markup of the icon, <svg …>…</svg>.', field: 'svg');
         }
 
         try {
             return SvgSymbol::sanitize($svg, $name, $keepColors, $this->files->limits());
         } catch (InvalidSvg $refused) {
-            throw new IconRefused('The SVG is not accepted: '.$refused->getMessage().'.');
+            throw new IconRefused('The SVG is not accepted: '.$refused->getMessage().'.', field: 'svg');
         }
     }
 
@@ -217,7 +229,7 @@ final class SiteIconWriter
         }
 
         if (mb_strlen($value) > $length) {
-            throw new IconRefused("The {$field} is longer than {$length} characters.");
+            throw new IconRefused("The {$field} is longer than {$length} characters.", field: $field);
         }
 
         return $value;

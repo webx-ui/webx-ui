@@ -236,7 +236,7 @@ class AdminServiceProvider extends ServiceProvider
                     $icons = $app->make(ThemeIcons::class);
 
                     return new IconSet($icons->names(), $icons->url($app->make(UrlGenerator::class)));
-                });
+                }, 'webx-admin::screens.icon-group-theme');
             }
 
             return $sets;

@@ -6,11 +6,9 @@ namespace WebxUi\Icons\Mcp;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
-use Illuminate\Contracts\Routing\UrlGenerator;
-use Throwable;
 use WebxUi\Icons\Exceptions\IconRefused;
+use WebxUi\Icons\IconCatalogue;
 use WebxUi\Icons\Models\SiteIcon;
-use WebxUi\Icons\SiteIconManifest;
 use WebxUi\Icons\SiteIconWrite;
 use WebxUi\Icons\SiteIconWriter;
 use WebxUi\Icons\Usage\IconUsage;
@@ -18,9 +16,6 @@ use WebxUi\Mcp\Arguments;
 use WebxUi\Mcp\Exceptions\ToolFailure;
 use WebxUi\Mcp\Tool;
 use WebxUi\Themes\Exceptions\InvalidSvg;
-use WebxUi\Themes\SvgLimits;
-use WebxUi\Themes\SvgSymbol;
-use WebxUi\Themes\ThemeIcons;
 
 /**
  * What an agent can do with the icons (SITE_ICONS §8): read the theme's and the site's as one
@@ -142,31 +137,11 @@ final class IconsTools
             throw new ToolFailure('`group` is theme, site or all.');
         }
 
-        $theme = $this->themeIcons();
-        $icons = [];
+        $icons = array_map(static function (array $icon): array {
+            unset($icon['id']);
 
-        if ($group !== 'site') {
-            foreach ($theme as $name => $layer) {
-                $icons[] = ['name' => (string) $name, 'group' => 'theme', 'source' => null, 'license' => null, 'layer' => $layer];
-            }
-        }
-
-        if ($group !== 'theme') {
-            foreach (SiteIcon::query()->orderBy('name')->get(['name', 'source', 'license']) as $icon) {
-                $icons[] = [
-                    'name' => $icon->name,
-                    'group' => 'site',
-                    'source' => $icon->source,
-                    'license' => $icon->license,
-                    'shadowed' => isset($theme[$icon->name]),
-                ];
-            }
-        }
-
-        if ($search !== '') {
-            $icons = array_values(array_filter($icons, static fn (array $icon): bool => str_contains($icon['name'], $search)
-                || str_contains(mb_strtolower((string) $icon['source']), $search)));
-        }
+            return $icon;
+        }, $this->catalogue()->icons($group, $search));
 
         $total = count($icons);
         $icons = array_slice($icons, ($page - 1) * $perPage, $perPage);
@@ -184,7 +159,7 @@ final class IconsTools
             'total' => $total,
             'page' => $page,
             'per_page' => $perPage,
-            'sprite' => ['theme' => $this->themeSprite(), 'site' => $this->siteSprite()],
+            'sprite' => $this->catalogue()->sprites(),
         ];
     }
 
@@ -196,36 +171,18 @@ final class IconsTools
     {
         $name = $this->nameOf($arguments);
         $icon = SiteIcon::query()->where('name', $name)->first();
-        $theme = $this->themeIcons();
 
         if ($icon instanceof SiteIcon) {
-            return $this->describe($icon) + ['shadowed' => isset($theme[$name])];
+            return $this->describe($icon) + ['shadowed' => isset($this->catalogue()->themeIcons()[$name])];
         }
-
-        if (! isset($theme[$name])) {
-            throw new ToolFailure("There is no icon named {$name}, in the theme or the site. icons_list has them all.");
-        }
-
-        $file = $this->container->make(ThemeIcons::class)->sources()[$name]['file'];
 
         try {
-            $symbol = SvgSymbol::sanitize((string) file_get_contents($file), $name, keepColors: true, limits: SvgLimits::none());
+            $theme = $this->catalogue()->theme($name);
         } catch (InvalidSvg $broken) {
             throw new ToolFailure("{$name} is an icon of the theme the sprite leaves out: {$broken->getMessage()}. php artisan webx:theme:check says more.");
         }
 
-        return [
-            'name' => $name,
-            'group' => 'theme',
-            'svg' => $symbol->document(),
-            'view_box' => $symbol->viewBox,
-            'source' => null,
-            'license' => null,
-            'layer' => $theme[$name],
-            'updated_at' => null,
-            'updated_by' => null,
-            'shadowed' => false,
-        ];
+        return $theme ?? throw new ToolFailure("There is no icon named {$name}, in the theme or the site. icons_list has them all.");
     }
 
     /**
@@ -363,56 +320,12 @@ final class IconsTools
      */
     private function describe(SiteIcon $icon): array
     {
-        $multicolour = false;
-
-        try {
-            $multicolour = SvgSymbol::sanitize($icon->svg, $icon->name, keepColors: true, limits: SvgLimits::none())->multicolour();
-        } catch (InvalidSvg) {
-            // Said by the build, which leaves it out of the sprite.
-        }
-
-        $by = $icon->updated_by === null ? null : $this->container->make('db')->table('cms_users')->where('id', $icon->updated_by)->first(['id', 'name']);
-
-        return [
-            'id' => $icon->id,
-            'name' => $icon->name,
-            'group' => 'site',
-            'svg' => $icon->svg,
-            'view_box' => $icon->view_box,
-            'source' => $icon->source,
-            'license' => $icon->license,
-            'multicolour' => $multicolour,
-            'updated_at' => $icon->updated_at?->toIso8601String(),
-            'updated_by' => $by === null ? null : ['id' => (int) $by->id, 'name' => (string) $by->name],
-        ];
-    }
-
-    /**
-     * The theme's icons, name → layer; none where the site has no theme.
-     *
-     * @return array<string, string>
-     */
-    private function themeIcons(): array
-    {
-        try {
-            return array_map(static fn (array $source): string => $source['layer'], $this->container->make(ThemeIcons::class)->sources());
-        } catch (Throwable) {
-            return [];
-        }
-    }
-
-    private function themeSprite(): ?string
-    {
-        try {
-            return $this->container->make(ThemeIcons::class)->url($this->container->make(UrlGenerator::class));
-        } catch (Throwable) {
-            return null;
-        }
+        return $this->catalogue()->describe($icon);
     }
 
     private function siteSprite(): ?string
     {
-        return $this->container->make(SiteIconManifest::class)->url($this->container->make(UrlGenerator::class));
+        return $this->catalogue()->siteSprite();
     }
 
     private function siteIcon(string $name): SiteIcon
@@ -423,7 +336,7 @@ final class IconsTools
             return $icon;
         }
 
-        if (isset($this->themeIcons()[$name])) {
+        if (isset($this->catalogue()->themeIcons()[$name])) {
             throw new ToolFailure("{$name} is an icon of the theme, and icons of the theme are files of the theme — change it in the theme, or add an icon of the site under another name.");
         }
 
@@ -478,6 +391,11 @@ final class IconsTools
         } catch (IconRefused $refused) {
             throw new ToolFailure($refused->getMessage());
         }
+    }
+
+    private function catalogue(): IconCatalogue
+    {
+        return $this->container->make(IconCatalogue::class);
     }
 
     private function writer(): SiteIconWriter
