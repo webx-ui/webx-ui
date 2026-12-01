@@ -36,6 +36,12 @@ final class SanitizeTest extends TestCase
         yield 'a set' => ['set.svg', ['<set', 'onmouseover', 'alert'], ['<set>']];
         yield 'a style with external url()' => ['style-url.svg', ['url(', 'example.com', 'background', 'style'], ['style: background', 'style: fill']];
         yield 'a stylesheet with @import' => ['style-import.svg', ['@import', 'example.com', '<style'], ['<style>']];
+        // CSS reads `u\72l(` as `url(`; a value is held to its shape, not searched for `url(`.
+        yield 'url() in CSS escapes and other loading functions' => [
+            'css-escape.svg',
+            ['evil.example', '\\', 'image-set', 'src(', 'image('],
+            ['fill', 'style: mask', 'clip-path', 'mask', 'stroke', 'style: fill'],
+        ];
     }
 
     /**
@@ -182,6 +188,52 @@ final class SanitizeTest extends TestCase
         $stray = SvgSymbol::sanitize('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><use href="#phone"/><path d="M0 0" fill="url(#elsewhere)"/></svg>', 'line');
         $this->assertSame('<use/><path d="M0 0"/>', $stray->content);
         $this->assertSame(['href', 'fill'], $stray->dropped);
+    }
+
+    #[Test]
+    public function a_value_keeps_its_shape_and_loses_anything_else(): void
+    {
+        $symbol = SvgSymbol::sanitize(self::fixture('css-escape.svg'), 'icon', keepColors: true);
+
+        // Colours and transforms are values an icon has.
+        $this->assertStringContainsString('transform="rotate(45) scale(2)"', $symbol->content);
+
+        $kept = SvgSymbol::sanitize('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><linearGradient id="g"/><path d="M0 0" fill="url(\'#g\')" stroke="rgb(0, 0, 0)" stroke-dasharray="4 2"/></svg>', 'icon');
+        $this->assertSame('<linearGradient id="icon--g"/><path d="M0 0" fill="url(#icon--g)" stroke="currentColor" stroke-dasharray="4 2"/>', $kept->content);
+        $this->assertSame([], $kept->dropped);
+
+        // A control character, a quote outside url(), an unknown function: the attribute goes.
+        $odd = SvgSymbol::sanitize("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M0 0\" stroke-width=\"2\x7F\" opacity=\"'1'\" transform=\"var(--x)\"/></svg>", 'icon');
+        $this->assertSame('<path d="M0 0"/>', $odd->content);
+        $this->assertSame(['stroke-width', 'opacity', 'transform'], $odd->dropped);
+    }
+
+    #[Test]
+    public function a_use_cannot_multiply_past_the_limit(): void
+    {
+        // g0 is ten paths, each next group ten uses of the one before: 30 elements draw 1000 shapes.
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><g id="g0">'.str_repeat('<path d="M0 0h1"/>', 10).'</g>';
+
+        foreach ([1, 2] as $level) {
+            $svg .= '<g id="g'.$level.'">'.str_repeat('<use href="#g'.($level - 1).'"/>', 10).'</g>';
+        }
+
+        $svg .= '</defs><use href="#g2"/></svg>';
+
+        try {
+            SvgSymbol::sanitize($svg, 'bomb', limits: new SvgLimits(elements: 500));
+            $this->fail('a thousand shapes were drawn from a few dozen elements');
+        } catch (InvalidSvg $refused) {
+            $this->assertSame(InvalidSvg::TOO_LARGE, $refused->reason);
+            $this->assertStringContainsString('over 500 elements once every <use> is drawn', $refused->getMessage());
+        }
+
+        $this->assertNotNull(SvgSymbol::sanitize($svg, 'bomb', limits: new SvgLimits(elements: 5000)));
+
+        // A use of its own ancestor draws nothing; it loses its href and the count ends.
+        $loop = SvgSymbol::sanitize('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g id="a"><path d="M0 0"/><g id="b"><use href="#a"/></g></g><use href="#b"/></svg>', 'loop');
+        $this->assertSame('<g id="loop--a"><path d="M0 0"/><g id="loop--b"><use/></g></g><use href="#loop--b"/>', $loop->content);
+        $this->assertSame(['href'], $loop->dropped);
     }
 
     #[Test]

@@ -28,6 +28,10 @@ use WebxUi\Themes\Exceptions\InvalidSvg;
  *   share a gradient; a reference to an id the icon does not have is dropped;
  * - a `style` attribute becomes the attributes of the list it names (`stroke: #000` is `stroke`),
  *   and the rest of it is dropped;
+ * - a value is kept only in the shape a value of an icon has — numbers, words, a colour, a
+ *   transform, `url(#id)`; a backslash (a CSS escape), a quote or another function drops it;
+ * - what every `<use>` draws counts toward the limit of elements, and a `<use>` of its own
+ *   ancestor loses its `href`;
  * - one literal colour becomes `currentColor`, so the icon follows the text; several refuse the
  *   markup unless the colours are kept on purpose (`keepColors`) — a logo is drawn in its own;
  * - the viewBox is the icon's own, made of a plain width and height when there is none.
@@ -66,6 +70,9 @@ final readonly class SvgSymbol
 
     /** Paint values that follow the text, or paint nothing. */
     private const array FOLLOWING = ['currentcolor', 'none', 'inherit', 'transparent', 'context-fill', 'context-stroke'];
+
+    /** The functions a value may call: colours and transforms. `url(#id)` is read on its own. */
+    private const array FUNCTIONS = ['rgb', 'rgba', 'hsl', 'hsla', 'matrix', 'translate', 'scale', 'rotate', 'skewx', 'skewy'];
 
     /** The elements whose `href` is a reference inside the icon. */
     private const array HREFS = ['use', 'linearGradient', 'radialGradient'];
@@ -151,6 +158,12 @@ final readonly class SvgSymbol
 
         if ($elements > $limits->elements) {
             throw InvalidSvg::tooLarge("{$elements} elements, at most {$limits->elements}");
+        }
+
+        // A `<use>` draws its target again: ten of a group of ten of a group of ten is a thousand
+        // shapes from thirty elements, so the limit holds for what is drawn as well.
+        if (self::drawn($symbol, $limits->elements, $dropped) > $limits->elements) {
+            throw InvalidSvg::tooLarge("over {$limits->elements} elements once every <use> is drawn");
         }
 
         $attributes = [];
@@ -419,10 +432,22 @@ final readonly class SvgSymbol
         return $kept;
     }
 
-    /** The value as kept, or null when it points outside the icon. */
+    /**
+     * The value as kept, or null when it is not one of the shapes a value of an icon has: numbers
+     * and words, a colour, a transform, `url(#id)`.
+     *
+     * A browser reads a presentation attribute with its CSS parser, so the value is held to its
+     * shape rather than searched for what is bad: `u\72l(//…)` is `url(//…)` to CSS, and
+     * `image-set("//…")` loads as well as `url()` does. No value of an icon needs a backslash,
+     * a quote, a control character or a function other than these.
+     */
     private static function value(string $name, string $value): ?string
     {
         $value = trim($value);
+
+        if (preg_match('/[\\\\<>{};@\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $value) === 1) {
+            return null;
+        }
 
         if (preg_match('/(?:javascript|vbscript|data)\s*:/i', $value) === 1) {
             return null;
@@ -442,6 +467,20 @@ final readonly class SvgSymbol
             }
 
             return 'url(#'.$local[2].')';
+        }
+
+        // A quote is for a font or a string, neither of which an icon has.
+        if (strpbrk($value, '\'"') !== false) {
+            return null;
+        }
+
+        // Every bracket opens a function of the list.
+        preg_match_all('/([A-Za-z-]*)\s*\(/', $value, $functions);
+
+        foreach ($functions[1] as $function) {
+            if (! in_array(strtolower($function), self::FUNCTIONS, true)) {
+                return null;
+            }
         }
 
         return $value;
@@ -523,6 +562,66 @@ final readonly class SvgSymbol
                 }
             }
         }
+    }
+
+    /**
+     * How many elements a browser draws inside the root, every `<use>` with its target; counting
+     * stops past the limit. A `<use>` of its own ancestor draws nothing in a browser and is
+     * dropped here, so the count always ends.
+     *
+     * @param  array<string, true>  $dropped
+     */
+    private static function drawn(DOMElement $root, int $limit, array &$dropped): int
+    {
+        $byId = [];
+
+        foreach (self::descendants($root) as $element) {
+            if ($element->hasAttribute('id')) {
+                $byId[$element->getAttribute('id')] = $element;
+            }
+        }
+
+        /** @var \SplObjectStorage<DOMElement, int> $counted */
+        $counted = new \SplObjectStorage;
+        // The root is counted too, and is not one of the elements.
+        $cap = $limit < PHP_INT_MAX - 1 ? $limit + 2 : PHP_INT_MAX;
+
+        $count = function (DOMElement $element, array $path) use (&$count, $byId, $counted, $cap, &$dropped): int {
+            if ($counted->contains($element)) {
+                return $counted[$element];
+            }
+
+            $path[spl_object_id($element)] = true;
+            $total = 1;
+
+            if ($element->localName === 'use' && $element->hasAttribute('href')) {
+                $target = $byId[substr($element->getAttribute('href'), 1)] ?? null;
+
+                if ($target === null || isset($path[spl_object_id($target)])) {
+                    $element->removeAttribute('href');
+                    $dropped['href'] = true;
+                } else {
+                    $total += $count($target, $path);
+                }
+            }
+
+            foreach ($element->childNodes as $child) {
+                if ($total >= $cap) {
+                    break;
+                }
+
+                if ($child instanceof DOMElement) {
+                    $total += $count($child, $path);
+                }
+            }
+
+            $total = min($total, $cap);
+            $counted[$element] = $total;
+
+            return $total;
+        };
+
+        return $count($root, []) - 1;
     }
 
     /**

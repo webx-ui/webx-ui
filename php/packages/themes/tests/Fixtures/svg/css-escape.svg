@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path d="M0 0h24v24H0z" fill="u\72l(//evil.example/f.svg#f)"/>
+  <path d="M4 4h16v16H4z" style="mask:u\72l(//evil.example/m.svg#m)"/>
+  <circle cx="12" cy="12" r="4" clip-path="\75rl(https://evil.example/c.svg#c)"/>
+  <circle cx="12" cy="12" r="2" mask="image-set(//evil.example/i.png 1x)" stroke="src(//evil.example/s.svg)"/>
+  <rect width="2" height="2" style="fill:image(&quot;//evil.example/r.png&quot;)" transform="rotate(45) scale(2)"/>
+</svg>
