@@ -58,9 +58,9 @@ class SiteIcon extends Model
     /**
      * What the journal follows: the hash and the viewBox say nothing the markup does not.
      *
-     * @return list<string>
+     * @return list<string>|null
      */
-    public function historyFields(): array
+    public function historyFields(): ?array
     {
         return ['name', 'svg', 'source', 'license'];
     }
