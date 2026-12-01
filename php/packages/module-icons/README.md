@@ -33,6 +33,15 @@ A site without the module, or with an empty table, draws exactly what it drew be
 The theme comes first, so a template of the theme never changes its look because the site took the
 same name.
 
+## Adding an icon
+
+An icon of the site is content: an agent adds it over MCP, the panel's section comes next. Read
+`icons://rules`, then `icons_create` with the name and the markup — `dry_run: true` first shows
+what the white list keeps. A name the theme has is refused; an icon that stands somewhere (a block's
+field, a header, a template) is not renamed, nor deleted without `force` — `icons_usage` says
+where. Permissions: `icons.view` reads, `icons.manage` writes; `editor` and `developer` manage,
+`seo` reads.
+
 ## The sprite
 
 `php artisan webx:icons:build [--force]` reads the table (one query) and writes:

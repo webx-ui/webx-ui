@@ -6,6 +6,7 @@ namespace WebxUi\Icons\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use WebxUi\Admin\History\RecordsHistory;
 use WebxUi\Icons\IconsServiceProvider;
 use WebxUi\Themes\SvgSymbol;
 
@@ -15,6 +16,9 @@ use WebxUi\Themes\SvgSymbol;
  *
  * Saved or deleted, it builds the sprite again in the same request ({@see IconsServiceProvider}):
  * hundreds of icons take milliseconds, and a queue would leave dev without a worker behind.
+ *
+ * No versions: the journal keeps the markup before and after, whole — enough to put an icon back
+ * by hand (§4).
  *
  * @property int $id
  * @property string $name
@@ -30,6 +34,14 @@ use WebxUi\Themes\SvgSymbol;
  */
 class SiteIcon extends Model
 {
+    use RecordsHistory;
+
+    /** The type of its rows in the journal. */
+    public const string TYPE = 'icons.icon';
+
+    /** The longest name: the same as a file of the theme's `icons/`. */
+    public const int NAME_LENGTH = 64;
+
     protected $table = 'icons';
 
     protected $fillable = ['name', 'svg', 'view_box', 'source', 'license', 'created_by', 'updated_by'];
@@ -41,5 +53,23 @@ class SiteIcon extends Model
         static::saving(static function (SiteIcon $icon): void {
             $icon->hash = sha1($icon->svg);
         });
+    }
+
+    /**
+     * What the journal follows: the hash and the viewBox say nothing the markup does not.
+     *
+     * @return list<string>
+     */
+    public function historyFields(): array
+    {
+        return ['name', 'svg', 'source', 'license'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function historyKeepsFull(): array
+    {
+        return ['svg'];
     }
 }

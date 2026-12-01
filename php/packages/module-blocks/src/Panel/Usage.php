@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
+use WebxUi\Blocks\BlockTypes;
 use WebxUi\Blocks\Content;
 use WebxUi\Blocks\Fragments;
 use WebxUi\Blocks\Models\Region;
@@ -160,6 +161,126 @@ final class Usage
 
             foreach (array_unique([...$inLive, ...$inDraft]) as $value) {
                 $found[$value][] = $this->place($entity, in_array($value, $inLive, true), in_array($value, $inDraft, true));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Where each value of the fields a schema node is picked by stands, whatever the type: the
+     * same walk and row as {@see valued()}, plus the field and the type — for a module whose
+     * values are named things of its own (an icon picked in a `wx-icon-picker` of any block).
+     *
+     * By the schema, not the text: a string that happens to read like a value in a field of
+     * another kind names nothing. A field inside a repeater is found in every row; the blocks
+     * nested in a node are their own nodes and are read by their own types. A type with no
+     * published version is read by nothing — its blocks print nothing either.
+     *
+     * @param  callable(array<string, mixed>): bool  $wanted  Picks the schema nodes whose values count.
+     * @return array<string, list<array{model: string, id: int|string, title: string|null, published: bool, live: bool, draft: bool, url: string|null, region: string|null, type: string, field: string}>>
+     */
+    public function byField(callable $wanted): array
+    {
+        $types = $this->container->make(BlockTypes::class);
+        /** @var array<string, list<string>> $keys the keys of the wanted fields, by type */
+        $keys = [];
+        $found = [];
+
+        $fieldsOf = static function (string $slug) use ($types, $wanted, &$keys): array {
+            return $keys[$slug] ??= self::keysOf($types->find($slug)->schema ?? [], $wanted);
+        };
+
+        foreach ($this->entities() as $entity) {
+            [$live, $draft] = $this->trees($entity, separately: true);
+            /** @var array<string, array{value: string, type: string, field: string, live: bool, draft: bool}> $here */
+            $here = [];
+
+            foreach (['live' => $live, 'draft' => $draft] as $tree => $nodes) {
+                Content::walk($nodes, static function (array $node) use ($fieldsOf, $tree, &$here): void {
+                    $type = (string) $node['type'];
+                    $fields = $fieldsOf($type);
+
+                    if ($fields === []) {
+                        return;
+                    }
+
+                    foreach (self::stringsUnder(is_array($node['values'] ?? null) ? $node['values'] : [], $fields) as [$field, $value]) {
+                        $key = $value."\0".$type."\0".$field;
+                        $here[$key] ??= ['value' => $value, 'type' => $type, 'field' => $field, 'live' => false, 'draft' => false];
+                        $here[$key][$tree] = true;
+                    }
+                });
+            }
+
+            foreach ($here as $one) {
+                $found[$one['value']][] = [...$this->place($entity, $one['live'], $one['draft']), 'type' => $one['type'], 'field' => $one['field']];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The keys a value of the wanted nodes is stored under: the `name` of a screen's field, the
+     * `id` of a block's. Through `children`: a schema puts fields inside cards, tabs and repeaters.
+     *
+     * @param  array<array-key, mixed>  $nodes
+     * @param  callable(array<string, mixed>): bool  $wanted
+     * @return list<string>
+     */
+    private static function keysOf(array $nodes, callable $wanted): array
+    {
+        $keys = [];
+
+        foreach ($nodes as $node) {
+            if (! is_array($node)) {
+                continue;
+            }
+
+            $key = $node['name'] ?? $node['id'] ?? null;
+
+            if (is_string($key) && $key !== '' && $wanted($node)) {
+                $keys[] = $key;
+            }
+
+            if (is_array($node['children'] ?? null)) {
+                $keys = [...$keys, ...self::keysOf($node['children'], $wanted)];
+            }
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
+     * Every non-empty string under one of the keys, with the key: the value itself, each language
+     * of a localized one, each row of a repeater. A list of nested blocks is not gone into.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @param  list<string>  $keys
+     * @return list<array{0: string, 1: string}>
+     */
+    private static function stringsUnder(array $values, array $keys, ?string $under = null): array
+    {
+        $found = [];
+
+        foreach ($values as $key => $value) {
+            if (Content::isNodeList($value)) {
+                continue;
+            }
+
+            $field = $under ?? (is_string($key) && in_array($key, $keys, true) ? $key : null);
+
+            if (is_string($value) || is_int($value)) {
+                if ($field !== null && (string) $value !== '') {
+                    $found[] = [$field, (string) $value];
+                }
+
+                continue;
+            }
+
+            if (is_array($value)) {
+                $found = [...$found, ...self::stringsUnder($value, $keys, $field)];
             }
         }
 
