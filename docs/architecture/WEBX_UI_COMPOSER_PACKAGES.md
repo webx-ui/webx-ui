@@ -535,7 +535,8 @@ catch-all SPA, `ApiResponse` (пагинация Laravel как есть, 422). 
 манифесте; отставание называет `webx:doctor`. MCP `icons_*` и `icons://rules`, права
 `icons.view` / `icons.manage`; раздел «Иконки» (`@webx-ui/module-icons`): сетка иконок темы и сайта,
 форма с превью чистки сервером, места и удаление с `force`. Выборщик `source: "theme"` показывает
-иконки сайта отдельной группой (`IconSets::extend()`).
+иконки сайта отдельной группой (`IconSets::extend()`). `webx:icons:import <слой>` переносит иконки
+слоя темы в таблицу; затенённые (имя есть в теме) называют `webx:theme:check` (заметка) и doctor.
 
 ### `webx-ui/module-notifications` — каналы уведомлений
 

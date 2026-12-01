@@ -16,7 +16,9 @@ use WebxUi\Admin\Screens\ScreenRegistry;
 use WebxUi\Admin\Snapshots\SnapshotTables;
 use WebxUi\Blocks\BlocksServiceProvider;
 use WebxUi\Cache\CacheGroups;
+use WebxUi\Icons\Checks\ShadowedIcons;
 use WebxUi\Icons\Console\BuildCommand;
+use WebxUi\Icons\Console\ImportCommand;
 use WebxUi\Icons\Doctor\SiteIconsCheck;
 use WebxUi\Icons\Models\SiteIcon;
 use WebxUi\Icons\Panel\IconsModule;
@@ -27,6 +29,7 @@ use WebxUi\Icons\Usage\RecordIcons;
 use WebxUi\Icons\Usage\SettingIcons;
 use WebxUi\Settings\SettingsServiceProvider;
 use WebxUi\Themes\Contracts\ExtraIcons;
+use WebxUi\Themes\Contracts\ThemeCheckPart;
 
 /**
  * The site's own icons (SITE_ICONS): SVG in the table `icons`, drawn by `<x-theme::icon>` after
@@ -64,6 +67,9 @@ class IconsServiceProvider extends ServiceProvider
         $this->callAfterResolving(DoctorChecks::class, static function (DoctorChecks $checks): void {
             $checks->register(SiteIconsCheck::class);
         });
+
+        // A site icon the theme took the name of is never drawn: webx:theme:check says so (§7).
+        $this->app->tag([ShadowedIcons::class], ThemeCheckPart::TAG);
 
         // `source: "theme"` is whatever `<x-theme::icon>` prints, so a picker of the theme's icons
         // offers the site's under a heading of their own (decision 1) — from the manifest, no query.
@@ -103,7 +109,7 @@ class IconsServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->commands([BuildCommand::class]);
+        $this->commands([BuildCommand::class, ImportCommand::class]);
 
         $this->publishes([
             __DIR__.'/../config/webx-icons.php' => config_path('webx-icons.php'),

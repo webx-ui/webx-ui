@@ -26,7 +26,12 @@ make and the tag are `webx-ui/themes` — read its guide for those.
   the lock `webx-icons:build`; other requests of those seconds draw an empty icon).
 - **Cache**: a new sprite moves the groups `theme` and `icons` — its address is in cached HTML.
 - **Doctor** `Doctor\SiteIconsCheck`: a manifest lost or behind the table, a sprite gone from the
-  disk, more icons than `webx-icons.limits.icons`.
+  disk, a site icon the theme has the name of (shadowed), more icons than `webx-icons.limits.icons`.
+- **Theme check** `Checks\ShadowedIcons` (a `ThemeCheckPart`): `webx:theme:check` notes every
+  shadowed icon of the site with the theme's file — a note, not a finding.
+- **Import** `php artisan webx:icons:import <layer> [names…] [--keep-colors] [--dry-run]`: the files
+  of a layer's `icons/` become rows through the writer (`SiteIconWriter::import()` — the theme's
+  name allowed), `source` `theme:<layer>`; a name the table has is left as it is.
 - **Snapshot**: `icons` is content; the files are built where the rows land.
 - **Writes** `SiteIconWriter` (create, update, delete), the only way in: the white list with the
   site's limits, a name of the theme's pattern that the theme does not have and nobody took, at
@@ -89,7 +94,8 @@ for neither.
 
 - `php artisan webx:icons:build` — «Up to date» when the files say what the table says; it names
   every row the white list refuses.
-- `php artisan webx:doctor` — the files behind the rows, the sprite gone, too many icons.
+- `php artisan webx:doctor` — the files behind the rows, the sprite gone, shadowed icons, too many.
+- `php artisan webx:theme:check` — a `note:` per shadowed icon of the site.
 - Open a page with `<x-theme::icon name="…">`: the `<use href>` points at
   `/storage/webx-icons/<hash>.svg#<name>`, and with `APP_DEBUG` an unknown name leaves a comment
   saying where it was looked for.

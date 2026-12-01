@@ -41,8 +41,27 @@ final class SiteIconWriter
      */
     public function create(string $name, string $svg, ?string $source, ?string $license, bool $keepColors = false, ?int $by = null, bool $dryRun = false): SiteIconWrite
     {
-        $name = trim($name);
-        $this->name($name);
+        return $this->add(trim($name), $svg, $source, $license, $keepColors, $by, $dryRun, themeName: false);
+    }
+
+    /**
+     * An icon a layer of the theme hands over to the content (`webx:icons:import`, SITE_ICONS §12):
+     * the same white list and limits as {@see create()}, but the name the theme has is the point —
+     * the row stays shadowed until a release of the theme drops the file.
+     *
+     * @throws IconRefused
+     */
+    public function import(string $name, string $svg, ?string $source, ?string $license, bool $keepColors = false, bool $dryRun = false): SiteIconWrite
+    {
+        return $this->add($name, $svg, $source, $license, $keepColors, null, $dryRun, themeName: true);
+    }
+
+    /**
+     * @throws IconRefused
+     */
+    private function add(string $name, string $svg, ?string $source, ?string $license, bool $keepColors, ?int $by, bool $dryRun, bool $themeName): SiteIconWrite
+    {
+        $this->name($name, themeName: $themeName);
 
         $count = SiteIcon::query()->count();
 
@@ -166,17 +185,18 @@ final class SiteIconWriter
     }
 
     /**
-     * A name the site may give an icon: the theme's pattern, not the theme's own, not taken.
+     * A name the site may give an icon: the theme's pattern, not the theme's own (unless the theme
+     * hands it over — `$themeName`), not taken.
      *
      * @throws IconRefused
      */
-    public function name(string $name, ?SiteIcon $except = null): void
+    public function name(string $name, ?SiteIcon $except = null, bool $themeName = false): void
     {
         if (strlen($name) > SiteIcon::NAME_LENGTH || preg_match(ThemeIcons::NAME_PATTERN, $name) !== 1) {
             throw new IconRefused("[{$name}] is not a name for an icon: lowercase letters and digits joined by single dashes, at most ".SiteIcon::NAME_LENGTH.' characters — the name a template writes.', field: 'name');
         }
 
-        if ($this->themeHas($name)) {
+        if (! $themeName && $this->themeHas($name)) {
             throw new IconRefused("{$name} is an icon of the theme — pick another name or use that one.", field: 'name');
         }
 

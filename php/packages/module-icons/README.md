@@ -69,6 +69,21 @@ A new sprite moves the cache groups `theme` and `icons`: its address is in cache
 With the skeleton's nginx, `/storage/webx-icons/` answers with `Cache-Control: immutable`; on
 another server the hash in the name does the same job, only with a revalidation now and then.
 
+## Taking icons over from the theme
+
+An icon a layer of the theme carries in `icons/` needs a release to change. To make it content:
+
+```bash
+php artisan webx:icons:import theme-default phone mail   # or the whole layer; --dry-run first
+```
+
+Each file goes through the same white list and limits as any other icon (`--keep-colors` keeps a
+multicoloured one), with `source` `theme:<layer>` and the licence of the layer's package. The name
+stays the same, so nothing on a page changes; while the layer still has the file the theme's icon
+is drawn and the site's is **shadowed**. `webx:theme:check` notes each shadowed icon (not a
+finding), `webx:doctor` warns, `icons_list` marks it. Drop the files from the layer in its next
+release, and the site's icons take over.
+
 ## Config
 
 `php artisan vendor:publish --tag=webx-icons-config` — limits of an icon (64 KB sent, 32 KB and
