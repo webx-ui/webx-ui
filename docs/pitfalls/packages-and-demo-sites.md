@@ -249,13 +249,22 @@ dev`; `webx:doctor`; `/` и `/cms` отвечают 200. В конце — ст�
 - **После `wxp dev reset` руками `webx:demo` отвечает «Demo content is already installed».** Журнал
   демо `storage/app/webx-demo.json` лежит в коде и пережил сброс базы. `scripts/lab-site.sh reset` его
   убирает; после ручного `dev reset` — удалить файл и `webx:demo`.
-- **`wxp live sync webx-lab` после нового модуля в `composer.live.json` падает «Required package
-  "webx-ui/module-…" is not present in the lock file».** Синк ядра — `composer install` по
-  `composer.live.lock`, а `composer update` в live нет ни у ядра, ни в контейнере. Лечение — дописать
-  в `composer.live.lock` запись пакета по образцу соседнего `webx-ui/module-*` (`dist.type: path`,
-  версия как у соседей, `require` из `composer.json` пакета) и пересчитать `content-hash` так, как
-  Composer (`Locker::getContentHash` по `composer.live.json`; метод сверить на старом хеше). Проверка —
-  синк `done`, `vendor/webx-ui/module-…` — ссылка, `webx:modules --json` называет модуль `installed`.
+- **`wxp live sync webx-lab` падает «Required package "webx-ui/…" is in the lock file as "0.99.0" but that
+  does not satisfy your constraint "^0.103.0"» (после релиза) или «… is not present in the lock file»
+  (новый модуль).** Синк ядра — `composer install` по `composer.live.lock`, `composer update` в live
+  нет ни у ядра, ни в контейнере, а `refresh` поднимает ограничения `webx-ui/*` до версии чекаута.
+  `wxp live set webx-lab on` отвечает «lock ≠ релиз». Лечение — lock пересобирает Composer рабочего
+  места: в `composer.live.json` версии path-репозитория (`options.versions`) — из `php/composer.json`
+  монорепы, затем в `~/work/webx-lab`
+  `COMPOSER=composer.live.json composer update "webx-ui/*" --no-install --no-scripts --no-plugins`
+  (запись нового модуля Composer пишет сам, руками не дописывать); бэкап lock — до. Проверка — сторонние
+  пакеты в lock не сдвинулись, `refresh` печатает «refreshed in», `webx:modules --json` называет модуль `installed`.
+- **`refresh` висит на «✓ N modules transformed» шага `wxp node` десятки минут, сторож уходит в `wait`
+  (PSI full 50–60 %), `wxp node` кончается таймаутом или кодом 137.** `vite build` в контейнере `wxp node`
+  крутит CPU и чтение диска, а та же сборка в рабочем месте (`npm run build` в `~/work/webx-lab`, Node 22)
+  идёт меньше секунды. Причина не найдена. Обход — собрать локально, затем шаги после сборки руками через
+  `wxp exec webx-lab dev -- php artisan …`: `webx:theme:sync`, `optimize:clear`, `cache:clear`,
+  `queue:restart`, `wxp env restart webx-lab dev`, `webx:doctor`. Проверка — `/` и `/cms` отвечают 200.
 - **Сайт на ссылках не загружается, `Class … not found` в провайдере пакета.** Пакет монорепы начал
   звать новую библиотеку: `vendor/webx-ui/*` — ссылки, код уже новый, а автозагрузка сайта о библиотеке
   не знает, поэтому падает любой `artisan`. Лечение — `wxp live sync webx-lab` до первого `artisan`;
