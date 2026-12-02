@@ -251,20 +251,32 @@ dev`; `webx:doctor`; `/` и `/cms` отвечают 200. В конце — ст�
   убирает; после ручного `dev reset` — удалить файл и `webx:demo`.
 - **`wxp live sync webx-lab` падает «Required package "webx-ui/…" is in the lock file as "0.99.0" but that
   does not satisfy your constraint "^0.103.0"» (после релиза) или «… is not present in the lock file»
-  (новый модуль).** Синк ядра — `composer install` по `composer.live.lock`, `composer update` в live
-  нет ни у ядра, ни в контейнере, а `refresh` поднимает ограничения `webx-ui/*` до версии чекаута.
-  `wxp live set webx-lab on` отвечает «lock ≠ релиз». Лечение — lock пересобирает Composer рабочего
-  места: в `composer.live.json` версии path-репозитория (`options.versions`) — из `php/composer.json`
-  монорепы, затем в `~/work/webx-lab`
-  `COMPOSER=composer.live.json composer update "webx-ui/*" --no-install --no-scripts --no-plugins`
-  (запись нового модуля Composer пишет сам, руками не дописывать); бэкап lock — до. Проверка — сторонние
-  пакеты в lock не сдвинулись, `refresh` печатает «refreshed in», `webx:modules --json` называет модуль `installed`.
+  (новый модуль) — на ядре платформы старше v0.62.0.** Синк — `composer install` по
+  `composer.live.lock`, а `refresh` поднимает ограничения `webx-ui/*` до версии чекаута. С ядра v0.62.0
+  (platform#72) `wxp live sync webx-lab` сам делает relock `webx-ui/*`: бэкап
+  `composer.live.lock.<UTC>.bak` рядом с lock, сторонние пакеты не сдвигаются, дифф lock — в журнале
+  операции (`wxp op show <id>`); запись нового модуля тоже пишет он. `wxp live set webx-lab on`
+  отвечает «lock ≠ релиз» — `wxp live sync webx-lab --relock`, затем `live set on` (флаг `--relock` у
+  клиента `wxp` появляется с пересборкой образа рабочего места; ядро
+  принимает `relock: true` уже сейчас). Ручной relock — только запасной путь, если ядро откажет: в
+  `composer.live.json` версии path-репозитория (`options.versions`) — из `php/composer.json` монорепы,
+  бэкап lock, затем в `~/work/webx-lab`
+  `COMPOSER=composer.live.json composer update "webx-ui/*" --no-install --no-scripts --no-plugins`.
+  Проверка — сторонние пакеты в lock не сдвинулись, `refresh` печатает «refreshed in»,
+  `webx:modules --json` называет модуль `installed`.
 - **`refresh` висит на «✓ N modules transformed» шага `wxp node` десятки минут, сторож уходит в `wait`
-  (PSI full 50–60 %), `wxp node` кончается таймаутом или кодом 137.** `vite build` в контейнере `wxp node`
-  крутит CPU и чтение диска, а та же сборка в рабочем месте (`npm run build` в `~/work/webx-lab`, Node 22)
-  идёт меньше секунды. Причина не найдена. Обход — собрать локально, затем шаги после сборки руками через
-  `wxp exec webx-lab dev -- php artisan …`: `webx:theme:sync`, `optimize:clear`, `cache:clear`,
-  `queue:restart`, `wxp env restart webx-lab dev`, `webx:doctor`. Проверка — `/` и `/cms` отвечают 200.
+  (PSI full 50–60 %), `wxp node` кончается таймаутом или кодом 137 — на ядре платформы старше
+  v0.63.0.** `vite build` в контейнере `wxp node` крутит CPU и чтение диска, а та же сборка в рабочем
+  месте идёт меньше секунды. Причина — память, а не ссылки `file:` и не монтирование (platform#71).
+  Пик `vite build` лаб-сайта около 0,65 ГиБ, а лимит контейнера `wxp node` был 768 МиБ без swap. Когда
+  памяти чуть не хватает, ядро вытесняет и тут же перечитывает страницы кода: CPU 100 % и сотни ГиБ
+  чтения. С ядра v0.63.0 у `wxp node` лимит 2 ГиБ и таймаут 15 мин по умолчанию, а сторож PSI
+  останавливает зависшую сборку с причиной в выводе и в Telegram (`node-limit`). Сборка идёт за
+  секунды. Если `wxp node` остановился по `node-limit` — поднимать `exec.node_mem` в конфиге
+  платформы; обход до этого — собрать локально (`npm run build` в `~/work/webx-lab`), затем шаги после
+  сборки руками через `wxp exec webx-lab dev -- php artisan …`: `webx:theme:sync`, `optimize:clear`,
+  `cache:clear`, `queue:restart`, `wxp env restart webx-lab dev`, `webx:doctor`. Проверка — `/` и
+  `/cms` отвечают 200.
 - **Сайт на ссылках не загружается, `Class … not found` в провайдере пакета.** Пакет монорепы начал
   звать новую библиотеку: `vendor/webx-ui/*` — ссылки, код уже новый, а автозагрузка сайта о библиотеке
   не знает, поэтому падает любой `artisan`. Лечение — `wxp live sync webx-lab` до первого `artisan`;
