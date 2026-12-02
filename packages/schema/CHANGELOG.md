@@ -1,5 +1,12 @@
 # @webx-ui/schema
 
+## 0.11.4
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+
 ## 0.11.3
 
 ### Patch Changes
