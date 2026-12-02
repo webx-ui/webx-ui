@@ -1,0 +1,81 @@
+{
+    "name": "webx-ui/module-icons",
+    "description": "The site's own icons for the WebX UI admin panel: SVG kept in the database, cleaned by a white list and served as one sprite beside the theme's, with no query on a page.",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "webx-ui",
+        "laravel",
+        "admin",
+        "cms",
+        "icons",
+        "svg"
+    ],
+    "homepage": "https://github.com/webx-ui/webx-ui",
+    "authors": [
+        {
+            "name": "WebX UI",
+            "homepage": "https://github.com/webx-ui"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/webx-ui/webx-ui/issues",
+        "source": "https://github.com/webx-ui/webx-ui/tree/main/php/packages/module-icons"
+    },
+    "require": {
+        "php": "^8.4",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/filesystem": "^13.0",
+        "illuminate/support": "^13.0",
+        "webx-ui/cache": "^0.102.1",
+        "webx-ui/mcp": "^0.102.1",
+        "webx-ui/module-admin": "^0.102.1",
+        "webx-ui/module-auth": "^0.102.1",
+        "webx-ui/themes": "^0.102.1"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.0 || ^13.0",
+        "webx-ui/module-blocks": "^0.102.1",
+        "webx-ui/module-settings": "^0.102.1"
+    },
+    "suggest": {
+        "webx-ui/module-blocks": "Where an icon stands: the fields and templates of the blocks — a used icon is then neither renamed nor deleted without saying where.",
+        "webx-ui/module-settings": "Where an icon stands: an icon picker a project puts on the settings screen."
+    },
+    "autoload": {
+        "psr-4": {
+            "WebxUi\\Icons\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WebxUi\\Icons\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "WebxUi\\Icons\\IconsServiceProvider"
+            ]
+        },
+        "webx": {
+            "module": "icons",
+            "npm": {
+                "@webx-ui/module-icons": "^0.0.0"
+            },
+            "panel": {
+                "import": "import { icons } from '@webx-ui/module-icons'",
+                "style": "@webx-ui/module-icons/style.css",
+                "register": "icons()"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

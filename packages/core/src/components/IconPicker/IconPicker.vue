@@ -5,7 +5,7 @@ import { useControlAttrs } from '../../composables/useControlAttrs'
 import { useFormField } from '../../composables/useFormField'
 import { iconNames } from '../Icon/icons'
 import WxIcon from '../Icon/Icon.vue'
-import type { IconPickerEmits, IconPickerProps } from './types'
+import type { IconPickerEmits, IconPickerGroup, IconPickerProps } from './types'
 
 defineOptions({ name: 'WxIconPicker', inheritAttrs: false })
 
@@ -23,6 +23,7 @@ defineOptions({ name: 'WxIconPicker', inheritAttrs: false })
 const props = withDefaults(defineProps<IconPickerProps>(), {
   icons: undefined,
   sprite: undefined,
+  groups: undefined,
   clearable: false,
   placeholder: 'Search icons',
   emptyText: 'No icon of that name',
@@ -62,11 +63,38 @@ const panelSet = iconNames()
  * and a grid of the panel's would offer names the site cannot draw. They are never registered
  * into the panel's set either — a theme's `close` would then redraw every close button here.
  */
-const all = computed(() => props.icons ?? panelSet)
+/*
+ * Groups are sets side by side — the theme's icons and the site's, each with a sprite of its own.
+ * A name is the first group's that has it: the page draws it from there too.
+ */
+const sets = computed<IconPickerGroup[] | null>(() =>
+  props.groups && props.groups.length > 0 ? props.groups : null,
+)
+
+const all = computed(() => {
+  if (sets.value === null) return props.icons ?? panelSet
+
+  const names: string[] = []
+
+  for (const group of sets.value) {
+    for (const name of group.icons) if (!names.includes(name)) names.push(name)
+  }
+
+  return names
+})
+
+/** The sprite a name is drawn from: its group's, or the field's; undefined when `WxIcon` draws it. */
+function spriteOf(name: string): string | undefined {
+  if (sets.value === null) return props.sprite
+
+  return sets.value.find((group) => group.icons.includes(name))?.sprite
+}
 
 /** Where a name of the sprite is drawn from, or null when `WxIcon` draws it. */
 function spriteHref(name: string): string | null {
-  return props.sprite ? `${props.sprite}#${name}` : null
+  const sprite = spriteOf(name)
+
+  return sprite ? `${sprite}#${name}` : null
 }
 
 /**
@@ -81,14 +109,39 @@ const unknown = computed(
   () => model.value !== null && model.value !== '' && !all.value.includes(model.value),
 )
 
-const shown = computed(() => {
-  const query = text.value.trim().toLowerCase()
+/** What is typed, or nothing while the box still holds the chosen name. */
+const query = computed(() => {
+  const typed = text.value.trim().toLowerCase()
 
-  /* The whole set until somebody types: a picker that opens empty is a search box with a
-     panel, and the point of it is that the icons are there to be looked at. */
-  return query === '' || query === model.value
-    ? all.value
-    : all.value.filter((name) => name.includes(query))
+  return typed === model.value ? '' : typed
+})
+
+/* The whole set until somebody types: a picker that opens empty is a search box with a
+   panel, and the point of it is that the icons are there to be looked at. */
+const matches = (name: string): boolean => query.value === '' || name.includes(query.value)
+
+const shown = computed(() => all.value.filter(matches))
+
+/**
+ * The grid under its headings: one section a group, each name once — in the first group that has
+ * it — and a group the search left empty is not drawn. Without groups, one section with no head.
+ */
+const sections = computed<{ label: string | null; icons: string[] }[]>(() => {
+  if (sets.value === null) return [{ label: null, icons: shown.value }]
+
+  const placed = new Set<string>()
+
+  return sets.value
+    .map((group) => ({
+      label: group.label,
+      icons: group.icons.filter((name) => {
+        if (placed.has(name) || !matches(name)) return false
+        placed.add(name)
+
+        return true
+      }),
+    }))
+    .filter((section) => section.icons.length > 0)
 })
 
 const classes = computed(() => [
@@ -176,7 +229,7 @@ watch(open, (value) => {
           >
             <wx-icon v-if="unknown" name="warning" />
             <svg
-              v-else-if="model && sprite"
+              v-else-if="model && spriteHref(model)"
               class="wx-icon-picker__glyph"
               aria-hidden="true"
               focusable="false"
@@ -229,26 +282,31 @@ watch(open, (value) => {
           @open-auto-focus.prevent
         >
           <div v-if="shown.length" ref="grid" class="wx-icon-picker__grid">
-            <button
-              v-for="name in shown"
-              :key="name"
-              type="button"
-              class="wx-icon-picker__option"
-              :class="{ 'is-current': name === model }"
-              :title="name"
-              @click="choose(name)"
-            >
-              <svg
-                v-if="sprite"
-                class="wx-icon-picker__glyph wx-icon-picker__glyph--lg"
-                aria-hidden="true"
-                focusable="false"
+            <template v-for="section in sections" :key="section.label ?? ''">
+              <p v-if="section.label !== null" class="wx-icon-picker__group">
+                {{ section.label }}
+              </p>
+              <button
+                v-for="name in section.icons"
+                :key="name"
+                type="button"
+                class="wx-icon-picker__option"
+                :class="{ 'is-current': name === model }"
+                :title="name"
+                @click="choose(name)"
               >
-                <use :href="spriteHref(name)!" />
-              </svg>
-              <wx-icon v-else :name="name" size="lg" />
-              <span class="wx-icon-picker__name">{{ name }}</span>
-            </button>
+                <svg
+                  v-if="spriteHref(name)"
+                  class="wx-icon-picker__glyph wx-icon-picker__glyph--lg"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use :href="spriteHref(name)!" />
+                </svg>
+                <wx-icon v-else :name="name" size="lg" />
+                <span class="wx-icon-picker__name">{{ name }}</span>
+              </button>
+            </template>
           </div>
           <p v-else class="wx-icon-picker__empty">{{ emptyText }}</p>
         </popover-content>
@@ -368,6 +426,20 @@ watch(open, (value) => {
   gap: var(--wx-space-4);
   max-block-size: 280px;
   overflow-y: auto;
+}
+
+/* A heading across the whole row: where the theme's icons end and the site's begin. */
+.wx-icon-picker__group {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--wx-space-8) var(--wx-space-4) var(--wx-space-2);
+  font-size: var(--wx-font-size-xs);
+  font-weight: var(--wx-font-weight-semibold);
+  color: var(--wx-text-muted);
+}
+
+.wx-icon-picker__group:first-child {
+  padding-block-start: 0;
 }
 
 .wx-icon-picker__option {

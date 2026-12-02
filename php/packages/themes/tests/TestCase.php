@@ -24,6 +24,16 @@ abstract class TestCase extends Orchestra
         Http::preventStrayRequests();
     }
 
+    protected function tearDown(): void
+    {
+        // Sync writes the names of the icons into Testbench's bootstrap/cache, which every test shares.
+        if ($this->app !== null) {
+            @unlink($this->app->bootstrapPath('cache/webx-theme-icons.php'));
+        }
+
+        parent::tearDown();
+    }
+
     /**
      * The fake module comes after the themes on purpose: a theme that only saw the namespaces
      * registered before it booted would pass with the opposite order and fail on a real site.

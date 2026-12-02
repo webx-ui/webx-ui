@@ -58,6 +58,8 @@ parameters:
         - packages/module-events/tests
         - packages/module-faq/src
         - packages/module-faq/tests
+        - packages/module-icons/src
+        - packages/module-icons/tests
         - packages/module-inbox/src
         - packages/module-inbox/tests
         - packages/module-media/src

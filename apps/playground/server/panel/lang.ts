@@ -38,6 +38,7 @@ const NAMESPACES: Record<string, string> = {
   'module-events': 'webx-events',
   'module-faq': 'webx-faq',
   'module-inbox': 'webx-inbox',
+  'module-icons': 'webx-icons',
   'module-media': 'webx-media',
   'module-menu': 'webx-menu',
   'module-notifications': 'webx-notifications',

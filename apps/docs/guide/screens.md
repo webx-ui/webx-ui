@@ -319,13 +319,20 @@ chain's icons:
   row of a repeater alike. A name it held is let through: a theme that dropped an icon does not
   block the record, and the field marks the name as unknown until somebody picks another.
 - **Agents:** a repeater's `itemShape()` lists the names as the row field's `options`.
-- **Other sets:** `IconSets::register('<source>', fn () => new IconSet($names, $spriteUrl))` from a
-  provider; a list fixed in the screen is `props.icons` (with `sprite` to draw it) and needs no
-  registration. A source nobody registered is an empty grid and refuses every new name.
+- **The site's own icons:** with `webx-ui/module-icons` installed, `theme` is everything
+  `<x-theme::icon>` prints — the theme's icons and the ones the site keeps in its database. The
+  field then gets `groups` instead of `icons` and `sprite`: «Theme» and «Site», each with its own
+  sprite; a site icon the theme has taken the name of is left out of «Site», since the page draws
+  the theme's. Saving checks the name against both.
+- **Other sets:** `IconSets::register('<source>', fn () => new IconSet($names, $spriteUrl), '<label>')`
+  from a provider; `IconSets::extend('<source>', fn () => new IconGroup('<label>', $names, $sprite))`
+  adds a group to one. A list fixed in the screen is `props.icons` (with `sprite` to draw it) and
+  needs no registration. A source nobody registered is an empty grid and refuses every new name.
 - **No themes:** `theme` is registered only when `webx-ui/themes` is installed.
 
-Block schemas (`module-blocks`) are content edited in the panel, not served screens, so a
-`source` there is not spelled out: a block names its icons with `props.icons` and `sprite`.
+Block schemas (`module-blocks`) are content edited in the panel, not served screens. The catalogue
+the form of a block's content is drawn from (`GET /blocks/catalog`) spells `source` out all the
+same, through `ScreenRegistry::present()`; the editor of a block type gets the schema as written.
 
 The panel's own frame comes with `module-admin` and is in every screen it draws:
 

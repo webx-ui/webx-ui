@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WebxUi\Admin\Screens\Types;
 
+use WebxUi\Admin\Icons\IconGroup;
 use WebxUi\Admin\Icons\IconSets;
 use WebxUi\Admin\Screens\ChecksNewValues;
 use WebxUi\Admin\Screens\Presents;
@@ -77,7 +78,8 @@ final class IconType implements ChecksNewValues, Presents
     }
 
     /**
-     * The set's names and sprite in place of its source. A source nobody registered becomes an
+     * The set's names and sprite in place of its source — or its `groups`, when it has more than one.
+     * A source nobody registered becomes an
      * empty set: a grid with nothing in it says the screen is wrong, the panel's own icons would
      * say nothing at all.
      *
@@ -96,6 +98,19 @@ final class IconType implements ChecksNewValues, Presents
         unset($props['source']);
 
         $set = $this->sets->get($source);
+
+        if ($set !== null && $set->groups !== []) {
+            // Each under its heading, from its own sprite: the theme's icons and the site's.
+            $props['groups'] = array_map(static fn (IconGroup $group): array => array_filter([
+                'label' => (string) __($group->label),
+                'icons' => $group->names,
+                'sprite' => $group->sprite,
+            ], static fn (mixed $value): bool => $value !== null), $set->groups);
+            $node['props'] = $props;
+
+            return $node;
+        }
+
         $props['icons'] = $set === null ? [] : $set->names;
 
         if ($set?->sprite !== null) {

@@ -31,6 +31,7 @@
     "@webx-ui/module-events": "workspace:*",
     "@webx-ui/module-faq": "workspace:*",
     "@webx-ui/module-inbox": "workspace:*",
+    "@webx-ui/module-icons": "workspace:*",
     "@webx-ui/module-media": "workspace:*",
     "@webx-ui/module-menu": "workspace:*",
     "@webx-ui/module-notifications": "workspace:*",

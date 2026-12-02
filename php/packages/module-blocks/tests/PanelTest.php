@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace WebxUi\Blocks\Tests;
 
 use PHPUnit\Framework\Attributes\Test;
+use WebxUi\Admin\Icons\IconSet;
+use WebxUi\Admin\Icons\IconSets;
 use WebxUi\Blocks\Models\Block;
 use WebxUi\Blocks\Tests\Fixtures\Page;
 
@@ -325,6 +327,27 @@ final class PanelTest extends TestCase
         $usage = $this->actingAs($editor, 'cms')->getJson($this->api("{$hero->id}/usage"))->assertOk();
 
         $this->assertSame(['Home', 'About'], array_column($usage->json('data'), 'title'));
+    }
+
+    /* A field of a block naming the theme's icons is drawn with the set spelled out, as a screen's
+       is (SITE_ICONS §9.1); the editor of the type gets the schema as it was written. */
+    #[Test]
+    public function the_catalog_spells_out_the_icons_a_field_picks_from(): void
+    {
+        $this->app->make(IconSets::class)->register('theme', static fn (): IconSet => new IconSet(['area', 'bath'], '/themes/icons/abc/icons.svg'));
+        $hero = $this->publish('hero', '<section data-wx-block="hero">{{ $mark }}</section>', [], ['schema' => [
+            ['id' => 'mark', 'type' => 'wx-icon-picker', 'props' => ['source' => 'theme']],
+            ['id' => 'rows', 'type' => 'wx-repeater', 'children' => [['id' => 'icon', 'type' => 'wx-icon-picker', 'props' => ['source' => 'theme']]]],
+        ]]);
+        $editor = $this->editor(['blocks.view']);
+
+        $schema = $this->actingAs($editor, 'cms')->getJson($this->api('catalog'))->assertOk()->json('data.0.content.schema');
+
+        $this->assertSame(['icons' => ['area', 'bath'], 'sprite' => '/themes/icons/abc/icons.svg'], $schema[0]['props']);
+        $this->assertSame(['icons' => ['area', 'bath'], 'sprite' => '/themes/icons/abc/icons.svg'], $schema[1]['children'][0]['props']);
+
+        $written = $this->actingAs($editor, 'cms')->getJson($this->api((string) $hero->id))->assertOk()->json('data.content.schema');
+        $this->assertSame(['source' => 'theme'], $written[0]['props']);
     }
 
     /**

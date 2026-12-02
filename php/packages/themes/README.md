@@ -109,7 +109,10 @@ One em and the colour of the text; a stylesheet sizes it by class. With `label` 
 `role="img"` with that name instead of `aria-hidden`. An unknown name, or a sprite sync has not
 published, is an empty `<svg>` — never an exception on a page — and `webx:theme:check` names it
 in the layers' views and block templates, along with an inline `<svg>` and an icon file that
-paints in a literal colour. A new icon in a local theme shows after `webx:theme:sync`.
+paints in a literal colour. A new icon in a local theme shows after `webx:theme:sync`: a page
+looks names up in the manifest sync writes, `bootstrap/cache/webx-theme-icons.php`, rather than
+listing the `icons/` of every layer; a manifest of another chain or another sprite is ignored, and
+in debug mode a file sync has not seen yet says so.
 
 ```php
 use WebxUi\Themes\ThemeIcons;

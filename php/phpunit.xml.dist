@@ -39,6 +39,7 @@
             <directory>packages/payment-liqpay/tests</directory>
             <directory>packages/module-events/tests</directory>
             <directory>packages/module-faq/tests</directory>
+            <directory>packages/module-icons/tests</directory>
             <directory>packages/module-inbox/tests</directory>
             <directory>packages/module-media/tests</directory>
             <directory>packages/module-menu/tests</directory>
@@ -96,6 +97,7 @@
             <directory>packages/payment-liqpay/src</directory>
             <directory>packages/module-events/src</directory>
             <directory>packages/module-faq/src</directory>
+            <directory>packages/module-icons/src</directory>
             <directory>packages/module-inbox/src</directory>
             <directory>packages/module-media/src</directory>
             <directory>packages/module-menu/src</directory>

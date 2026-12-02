@@ -92,6 +92,7 @@ export default defineConfig({
       pkg('module-events'),
       pkg('module-faq'),
       pkg('module-inbox'),
+      pkg('module-icons'),
       pkg('module-media'),
       pkg('module-menu'),
       pkg('module-notifications'),

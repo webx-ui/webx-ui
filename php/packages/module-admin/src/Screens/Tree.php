@@ -183,4 +183,93 @@ final class Tree
 
         return is_array($children) ? array_values($children) : [];
     }
+
+    /**
+     * The values a screen's wanted fields hold in what a record stored, each with the path of its
+     * field: `icon`, or `offices.icon` for the field of a repeater's item. A localized value gives
+     * one string per language, a list one per entry; empty strings are not values.
+     *
+     * How a module finds where something is used in screens it does not know (a project's patch
+     * puts an icon picker on any of them): the screen says which fields, the record what is in them.
+     *
+     * @param  list<Node>  $nodes
+     * @param  array<array-key, mixed>  $values  keyed by field name, as stored
+     * @param  callable(Node): bool  $wanted
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function picked(array $nodes, array $values, callable $wanted, ?string $under = null): array
+    {
+        $found = [];
+
+        foreach (self::fields($nodes) as $node) {
+            $name = (string) $node['name'];
+            $path = $under === null ? $name : $under.'.'.$name;
+            $value = $values[$name] ?? null;
+
+            if ($wanted($node)) {
+                foreach (self::strings($value) as $string) {
+                    $found[] = [$path, $string];
+                }
+
+                continue;
+            }
+
+            $children = self::children($node);
+
+            if ($children === [] || ! is_array($value)) {
+                continue;
+            }
+
+            foreach (array_is_list($value) ? $value : [$value] as $item) {
+                if (is_array($item)) {
+                    array_push($found, ...self::picked($children, $item, $wanted, $path));
+                }
+            }
+        }
+
+        return array_values(array_unique($found, SORT_REGULAR));
+    }
+
+    /**
+     * Whether a wanted field is anywhere on the screen — so a record is not read for nothing.
+     *
+     * @param  list<Node>  $nodes
+     * @param  callable(Node): bool  $wanted
+     */
+    public static function has(array $nodes, callable $wanted): bool
+    {
+        foreach ($nodes as $node) {
+            if ($wanted($node) || self::has(self::children($node), $wanted)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function strings(mixed $value): array
+    {
+        if (is_string($value) || is_int($value)) {
+            return (string) $value === '' ? [] : [(string) $value];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        $strings = [];
+
+        foreach ($value as $one) {
+            if (is_string($one) || is_int($one)) {
+                if ((string) $one !== '') {
+                    $strings[] = (string) $one;
+                }
+            }
+        }
+
+        return $strings;
+    }
 }

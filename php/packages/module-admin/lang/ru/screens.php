@@ -9,6 +9,7 @@ return [
     'row-unknown-key' => 'В строке нет поля «:key». Строка принимает: :keys.',
     'icon-unknown' => 'В этом наборе нет иконки «:name». В наборе есть: :names.',
     'icon-source-unknown' => 'На сайте нет набора иконок «:source».',
+    'icon-group-theme' => 'Тема',
     'embed-source-unknown' => 'Это поле принимает фреймы «:source», а такого сервиса на сайте нет.',
     // The card a module's screen keeps for the fields a project patches in (`project-fields`).
     'project-fields' => 'Дополнительно',

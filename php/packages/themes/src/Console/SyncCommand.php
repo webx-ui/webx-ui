@@ -160,7 +160,12 @@ class SyncCommand extends Command
             };
         }
 
-        return match ($icons->publish((bool) $this->option('force'))) {
+        $published = $icons->publish((bool) $this->option('force'));
+
+        // The names pages look up (SITE_ICONS §5.2): written on every sync, so a lost file comes back.
+        $icons->writeManifest();
+
+        return match ($published) {
             'published' => "published {$icons->current()} ({$count})",
             'unchanged' => 'unchanged',
             'nothing' => 'no layer has icons/',

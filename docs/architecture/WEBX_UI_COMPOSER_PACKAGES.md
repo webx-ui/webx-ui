@@ -186,6 +186,7 @@ Packagist ([`WEBX_UI_PHP_RELEASE.md`](WEBX_UI_PHP_RELEASE.md)). Версия у 
 | `module-inbox`               | формы сайта и заявки                                                           | `@webx-ui/module-inbox`               |
 | `module-audit`               | аудит сайта без внешних сервисов                                               | `@webx-ui/module-audit`               |
 | `module-snippets`            | коды внешних сервисов в `<head>`/`<body>`                                      | `@webx-ui/module-snippets`            |
+| `module-icons`               | иконки сайта в базе: спрайт и манифест без запросов на показ                   | `@webx-ui/module-icons`               |
 | `module-notifications`       | каналы уведомлений: Telegram, e-mail, шаблоны, журнал отправок                 | `@webx-ui/module-notifications`       |
 | `module-debug`               | отладочная панель снизу страницы и MCP `debug_page`, не на проде               | —                                     |
 | `module-users`               | посетители сайта: вход, кабинет, соцсети, раздел «Клиенты»                     | `@webx-ui/module-users`               |
@@ -522,6 +523,20 @@ catch-all SPA, `ApiResponse` (пагинация Laravel как есть, 422). 
 сайте, журнал хранит код целиком. Право `snippets.manage` никому не выдаётся при установке.
 Потерянные места ловят `webx:theme:check` и `webx:doctor`. Раздел «Коды» в группе «Система» —
 список по местам с перетаскиванием между ними; MCP — шесть инструментов `snippets_*`.
+
+### `webx-ui/module-icons` — иконки сайта
+
+План — [`WEBX_UI_SITE_ICONS.md`](WEBX_UI_SITE_ICONS.md). Второй источник иконок после темы: SVG в
+таблице `icons`, вычищенный белым списком `SvgSymbol` из `themes`. Сборщик кладёт спрайт
+`storage/app/public/webx-icons/<hash>.svg` (текущий и три прежних) и манифест
+`bootstrap/cache/webx-icons.php`; `<x-theme::icon>` спрашивает его через шов
+`Themes\Contracts\ExtraIcons` после иконок темы — без запросов в БД. Пересборка — на каждом
+сохранении, `webx:icons:build`, шаг `webx:boot`, `afterRestore`, самопочинка при потерянном
+манифесте; отставание называет `webx:doctor`. MCP `icons_*` и `icons://rules`, права
+`icons.view` / `icons.manage`; раздел «Иконки» (`@webx-ui/module-icons`): сетка иконок темы и сайта,
+форма с превью чистки сервером, места и удаление с `force`. Выборщик `source: "theme"` показывает
+иконки сайта отдельной группой (`IconSets::extend()`). `webx:icons:import <слой>` переносит иконки
+слоя темы в таблицу; затенённые (имя есть в теме) называют `webx:theme:check` (заметка) и doctor.
 
 ### `webx-ui/module-notifications` — каналы уведомлений
 
