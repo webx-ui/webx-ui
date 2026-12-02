@@ -1,5 +1,15 @@
 # @webx-ui/module-catalog-feeds
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/module-catalog@0.11.4
+  - @webx-ui/schema@0.11.4
+
 ## 0.1.3
 
 ### Patch Changes

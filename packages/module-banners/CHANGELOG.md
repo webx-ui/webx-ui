@@ -1,5 +1,15 @@
 # @webx-ui/module-banners
 
+## 0.4.3
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/module-media@0.14.1
+  - @webx-ui/schema@0.11.4
+
 ## 0.4.2
 
 ### Patch Changes

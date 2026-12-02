@@ -1,5 +1,57 @@
 # @webx-ui/php
 
+## 0.103.0
+
+### Minor Changes
+
+- 63b9ff0: Icons taken over from the theme (SITE_ICONS stage I6). module-icons: `webx:icons:import <layer>
+[names…]` copies the icons of a theme layer into the site's table through the same white list
+  (`SiteIconWriter::import()`), so the theme can drop them in its next release; a site icon the theme
+  has the name of — shadowed — is a note in `webx:theme:check` (`Checks\ShadowedIcons`) and a warning
+  of `webx:doctor`.
+- 63b9ff0: module-icons: MCP tools `icons_list`, `icons_get`, `icons_create`, `icons_update`, `icons_delete`,
+  `icons_usage` and the resource `icons://rules` — an icon of the site is added, changed and deleted
+  by an agent through the white list, with a dry run that writes nothing, a name the theme has
+  refused, and a used icon neither renamed nor deleted without saying where (`force` deletes it
+  anyway). Permissions `icons.view` and `icons.manage` (editor and developer manage, seo reads);
+  the journal keeps the markup before and after. Where an icon stands: the `wx-icon-picker` fields of
+  blocks and regions (live and draft) and the templates of block types — module-blocks gains
+  `Usage::byField()` for that walk.
+- 63b9ff0: Icons of the site in the panel (SITE_ICONS stage I4). core: `WxIconPicker` takes `groups` — several
+  sets in one grid, each under its heading and drawn by its own sprite, searched together.
+  module-admin: `IconSet` has groups, `IconSets::extend()` adds one to a source, and `IconType`
+  serves `groups` when there is more than one; `ScreenRegistry::present()` is public. module-blocks:
+  the catalogue of block types spells out `source` of an icon picker, so a block's field offers the
+  same set a screen does. module-icons: a `wx-icon-picker` with `source: "theme"` offers the site's
+  icons under «Site»; the section «Icons» (`@webx-ui/module-icons`, new) — the grid of the theme's and
+  the site's icons with the places each stands in, the form of an icon with an upload, a preview of
+  the server's cleaning in a light and a dark theme at three sizes, where it is used, its history, and
+  a delete that names the places first; help for both screens.
+- 63b9ff0: Where an icon stands, on the screens of the panel (SITE_ICONS stage I5). module-admin:
+  `Tree::picked()` gives what a screen's wanted fields hold in a stored record — through cards and
+  repeaters, a localized value per language — and `Tree::has()` says whether the screen has such a
+  field at all. module-icons: an icon picked in a setting (`SettingIcons`, with module-settings) or in
+  a field a project patched onto a module's form (`RecordIcons`: `extra`, live and draft, of the
+  journal's models with `HasExtra`) is found by `icons_usage`, counted in the list, and is neither
+  renamed nor deleted without saying where.
+- 63b9ff0: New package `webx-ui/module-icons`: the site's own icons in the table `icons`, built into one
+  sprite on the public disk (`/storage/webx-icons/<hash>.svg`) and a manifest in `bootstrap/cache`,
+  so `<x-theme::icon>` draws them after the theme's icons with no query on a page. The files are
+  built on every save, by `webx:icons:build`, on `webx:boot`, after a snapshot restore, and by the
+  first page that finds the manifest lost; `webx:doctor` says when they are behind the table.
+  themes: `<x-theme::icon>` asks `Contracts\ExtraIcons` for a name the chain has no icon for.
+
+### Patch Changes
+
+- 63b9ff0: themes: `SvgSymbol` — one strict white list for icon markup (shapes, paint and references inside
+  the icon; no scripts, styles, links, images, animation, DOCTYPE or entities), ids prefixed with
+  the icon's name, one literal colour made `currentColor`. The theme's sprite and `webx:theme:check`
+  use it: a `style` on an icon becomes attributes, `data-*` and classes are dropped.
+- 63b9ff0: The icons of the theme without a directory listing on every page (SITE_ICONS stage I7). themes:
+  `webx:theme:sync` writes the names of the published sprite to `bootstrap/cache/webx-theme-icons.php`,
+  and `<x-theme::icon>` looks a name up there instead of listing the `icons/` of every layer; a
+  manifest of another chain or another sprite is ignored and the layers are read as before.
+
 ## 0.102.1
 
 ### Patch Changes

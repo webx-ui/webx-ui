@@ -1,5 +1,15 @@
 # @webx-ui/module-services
 
+## 0.3.12
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/module-blocks@0.20.5
+  - @webx-ui/schema@0.11.4
+
 ## 0.3.11
 
 ### Patch Changes

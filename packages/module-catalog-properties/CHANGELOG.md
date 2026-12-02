@@ -1,5 +1,16 @@
 # @webx-ui/module-catalog-properties
 
+## 0.2.12
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/module-catalog@0.11.4
+  - @webx-ui/module-media@0.14.1
+  - @webx-ui/schema@0.11.4
+
 ## 0.2.11
 
 ### Patch Changes

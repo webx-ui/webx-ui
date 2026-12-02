@@ -1,6 +1,6 @@
 {
   "name": "@webx-ui/module-icons",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The site's own icons for the WebX UI admin panel: SVG added without a deploy, cleaned by the server, shown beside the theme's and offered in every icon picker of the theme.",
   "license": "MIT",
   "type": "module",
