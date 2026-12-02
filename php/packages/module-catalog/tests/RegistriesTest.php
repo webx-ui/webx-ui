@@ -7,6 +7,7 @@ namespace WebxUi\Catalog\Tests;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use LogicException;
 use Orchestra\Testbench\Attributes\DefineEnvironment;
@@ -181,7 +182,9 @@ final class RegistriesTest extends TestCase
         $this->product('Two', $laptops);
 
         $this->answerTheMethodProbe();
-        $this->artisan('webx:doctor')->expectsOutputToContain('past its limit of 1');
+        // The output itself, not expectsOutputToContain(): since Laravel 13.45 that one is no assertion.
+        Artisan::call('webx:doctor');
+        $this->assertStringContainsString('past its limit of 1', Artisan::output());
     }
 
     #[Test]
@@ -193,7 +196,9 @@ final class RegistriesTest extends TestCase
         $this->app['config']->set('webx-catalog.root.enabled', true);
 
         $this->answerTheMethodProbe();
-        $this->artisan('webx:doctor')->expectsOutputToContain('these addresses never open: /catalog');
+        // The output itself, not expectsOutputToContain(): since Laravel 13.45 that one is no assertion.
+        Artisan::call('webx:doctor');
+        $this->assertStringContainsString('these addresses never open: /catalog', Artisan::output());
     }
 
     #[Test]
