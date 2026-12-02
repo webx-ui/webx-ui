@@ -1,5 +1,14 @@
 # @webx-ui/admin-example
 
+## 0.0.75
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/module-auth@0.15.3
+
 ## 0.0.74
 
 ### Patch Changes

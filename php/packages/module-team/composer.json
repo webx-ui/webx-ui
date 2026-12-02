@@ -29,19 +29,19 @@
         "illuminate/http": "^13.0",
         "illuminate/routing": "^13.0",
         "illuminate/support": "^13.0",
-        "webx-ui/localization": "^0.102.1",
-        "webx-ui/mcp": "^0.102.1",
-        "webx-ui/module-admin": "^0.102.1",
-        "webx-ui/module-blocks": "^0.102.1",
-        "webx-ui/module-media": "^0.102.1",
-        "webx-ui/routing": "^0.102.1"
+        "webx-ui/localization": "^0.103.0",
+        "webx-ui/mcp": "^0.103.0",
+        "webx-ui/module-admin": "^0.103.0",
+        "webx-ui/module-blocks": "^0.103.0",
+        "webx-ui/module-media": "^0.103.0",
+        "webx-ui/routing": "^0.103.0"
     },
     "require-dev": {
         "orchestra/testbench": "^11.0",
         "phpunit/phpunit": "^12.0 || ^13.0",
-        "webx-ui/module-pages": "^0.102.1",
-        "webx-ui/module-services": "^0.102.1",
-        "webx-ui/themes": "^0.102.1"
+        "webx-ui/module-pages": "^0.103.0",
+        "webx-ui/module-services": "^0.103.0",
+        "webx-ui/themes": "^0.103.0"
     },
     "suggest": {
         "webx-ui/module-pages": "A page with a team block is the site's page of the team.",
@@ -69,7 +69,7 @@
         "webx": {
             "module": "team",
             "npm": {
-                "@webx-ui/module-team": "^0.2.9"
+                "@webx-ui/module-team": "^0.2.10"
             },
             "panel": {
                 "import": "import { team } from '@webx-ui/module-team'",

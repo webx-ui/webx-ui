@@ -1,5 +1,14 @@
 # @webx-ui/module-media
 
+## 0.14.1
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+  - @webx-ui/schema@0.11.4
+
 ## 0.14.0
 
 ### Minor Changes

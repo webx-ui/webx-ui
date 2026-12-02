@@ -1,5 +1,13 @@
 # @webx-ui/module-inbox
 
+## 0.13.3
+
+### Patch Changes
+
+- Updated dependencies [63b9ff0]
+  - @webx-ui/core@0.50.0
+  - @webx-ui/module-admin@0.39.2
+
 ## 0.13.2
 
 ### Patch Changes
